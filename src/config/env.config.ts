@@ -25,9 +25,10 @@ export interface EnvConfig {
 
 const nodeEnv = (process.env.NODE_ENV || "development") as EnvConfig["NODE_ENV"];
 const port = parseInt(process.env.PORT || "5001", 10);
-const corsOrigin = process.env.FRONTEND_URL
-  ? process.env.FRONTEND_URL.split(",").map((o) => o.trim())
-  : ["http://localhost:3000", "http://localhost:5173"];
+const rawFrontendUrl = process.env.FRONTEND_URL || "";
+const corsOrigin = rawFrontendUrl
+  ? rawFrontendUrl.split(",").map((o) => o.trim())
+  : ["http://localhost:3000", "http://localhost:5173", "https://*.vercel.app"];
 
 export const config: EnvConfig = {
   NODE_ENV: nodeEnv,

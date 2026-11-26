@@ -1,6 +1,7 @@
-import express, { Express, Request, Response } from "express";
+import express, { Express, Request, Response, NextFunction } from "express";
 import cors from "cors";
 import config from "./config/env.config.js";
+import { connectDatabase } from "./config/database.js";
 import { requestLogger } from "./middlewares/requestLogger.middleware.js";
 import { errorHandler } from "./middlewares/errorHandler.middleware.js";
 import { notFoundHandler } from "./middlewares/notFound.middleware.js";
@@ -9,15 +10,70 @@ import apiRouter from "./routes/api.router.js";
 export const createApp = (): Express => {
   const app: Express = express();
 
-  // Basic Security & Body Parsing Middlewares
+  // 1. Ensure DB connection for serverless platforms (e.g. Vercel)
+  app.use(async (_req: Request, _res: Response, next: NextFunction) => {
+    try {
+      await connectDatabase();
+    } catch {
+      // In-memory fallback handles requests if DB connection is in progress
+    }
+    next();
+  });
+
+  // 2. Universal CORS & Preflight Header Setter (Runs FIRST on every single request)
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    const origin = req.headers.origin;
+    if (origin) {
+      res.setHeader("Access-Control-Allow-Origin", origin);
+    } else {
+      res.setHeader("Access-Control-Allow-Origin", "*");
+    }
+    res.setHeader("Access-Control-Allow-Credentials", "true");
+    res.setHeader(
+      "Access-Control-Allow-Methods",
+      "GET, POST, PUT, PATCH, DELETE, OPTIONS, HEAD"
+    );
+    res.setHeader(
+      "Access-Control-Allow-Headers",
+      "Origin, X-Requested-With, Content-Type, Accept, Authorization, X-CSRF-Token, Accept-Version"
+    );
+    res.setHeader("Access-Control-Max-Age", "86400");
+
+    // Immediate 204 response for any preflight OPTIONS request
+    if (req.method === "OPTIONS") {
+      return res.status(204).end();
+    }
+    next();
+  });
+
+  // 3. Express CORS Middleware Configuration
   app.use(
     cors({
-      origin: config.CORS_ORIGIN,
+      origin: (origin, callback) => {
+        // Reflect origin so credentials (cookies/Authorization) work everywhere
+        callback(null, origin || true);
+      },
       credentials: true,
-      methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-      allowedHeaders: ["Content-Type", "Authorization"],
+      methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"],
+      allowedHeaders: [
+        "Origin",
+        "X-Requested-With",
+        "Content-Type",
+        "Accept",
+        "Authorization",
+        "X-CSRF-Token",
+        "Accept-Version",
+      ],
+      exposedHeaders: ["Authorization"],
+      optionsSuccessStatus: 204,
     })
   );
+
+  // 4. Explicit Preflight Route Catch-all
+  app.options("*", (_req: Request, res: Response) => {
+    return res.status(204).end();
+  });
+
   app.use(express.json({ limit: "50mb" }));
   app.use(express.urlencoded({ extended: true, limit: "50mb" }));
 
