@@ -13,4 +13,5 @@ export interface ServiceItem {
   image: string;
   isPopular?: boolean;
   tag?: string;
+  isActive?: boolean;
 }

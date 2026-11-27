@@ -1,6 +1,7 @@
 import { CategoryItem } from "./categories.entity.js";
 import { CategoryModel } from "./categories.model.js";
 import { isDatabaseConnected } from "../../config/database.js";
+import { uploadService } from "../upload/upload.service.js";
 import logger from "../../utils/logger.js";
 
 export const INITIAL_CATEGORIES: CategoryItem[] = [
@@ -89,6 +90,11 @@ export interface PaginatedResult<T> {
   totalPages: number;
   hasNextPage: boolean;
   hasPrevPage: boolean;
+  stats?: {
+    total: number;
+    active: number;
+    inactive: number;
+  };
 }
 
 export interface ICategoryRepository {
@@ -156,13 +162,14 @@ export class MongoCategoryRepository implements ICategoryRepository {
     if (isDatabaseConnected()) {
       await this.ensureSeeded();
       const query = activeOnly ? { isActive: true } : {};
-      const [total, docs] = await Promise.all([
+      const [total, docs, allDocs] = await Promise.all([
         CategoryModel.countDocuments(query),
         CategoryModel.find(query)
           .sort({ displayOrder: 1 })
           .skip(skip)
           .limit(limit)
           .lean(),
+        CategoryModel.find({}, { isActive: 1 }).lean(),
       ]);
 
       const items: CategoryItem[] = docs.map((doc) => ({
@@ -177,6 +184,11 @@ export class MongoCategoryRepository implements ICategoryRepository {
       }));
 
       const totalPages = Math.ceil(total / limit) || 1;
+      const stats = {
+        total: allDocs.length,
+        active: allDocs.filter((d) => d.isActive !== false).length,
+        inactive: allDocs.filter((d) => d.isActive === false).length,
+      };
 
       return {
         items,
@@ -186,6 +198,7 @@ export class MongoCategoryRepository implements ICategoryRepository {
         totalPages,
         hasNextPage: page < totalPages,
         hasPrevPage: page > 1,
+        stats,
       };
     }
 
@@ -199,6 +212,11 @@ export class MongoCategoryRepository implements ICategoryRepository {
     const total = all.length;
     const items = all.slice(skip, skip + limit);
     const totalPages = Math.ceil(total / limit) || 1;
+    const stats = {
+      total: this.fallbackMemory.length,
+      active: this.fallbackMemory.filter((c) => c.isActive !== false).length,
+      inactive: this.fallbackMemory.filter((c) => c.isActive === false).length,
+    };
 
     return {
       items,
@@ -208,6 +226,7 @@ export class MongoCategoryRepository implements ICategoryRepository {
       totalPages,
       hasNextPage: page < totalPages,
       hasPrevPage: page > 1,
+      stats,
     };
   }
 
@@ -233,20 +252,42 @@ export class MongoCategoryRepository implements ICategoryRepository {
   }
 
   public async create(category: CategoryItem): Promise<CategoryItem> {
+    const payload = { ...category };
+    if (payload.imageUrl?.startsWith("data:image")) {
+      try {
+        const uploadRes = await uploadService.uploadBase64(payload.imageUrl, "vaishnavi-beauty/categories");
+        payload.imageUrl = uploadRes.secureUrl;
+        logger.info(`☁️ Category image automatically uploaded to Cloudinary: ${payload.imageUrl}`);
+      } catch (err) {
+        logger.warn("Cloudinary upload failed for category base64, using original", err);
+      }
+    }
+
     if (isDatabaseConnected()) {
-      const doc = await CategoryModel.create(category);
+      const doc = await CategoryModel.create(payload);
       return doc.toJSON() as CategoryItem;
     }
 
-    this.fallbackMemory.push(category);
-    return { ...category };
+    this.fallbackMemory.push(payload);
+    return { ...payload };
   }
 
   public async update(id: string, updates: Partial<CategoryItem>): Promise<CategoryItem | null> {
+    const payload = { ...updates };
+    if (payload.imageUrl?.startsWith("data:image")) {
+      try {
+        const uploadRes = await uploadService.uploadBase64(payload.imageUrl, "vaishnavi-beauty/categories");
+        payload.imageUrl = uploadRes.secureUrl;
+        logger.info(`☁️ Category image update uploaded to Cloudinary: ${payload.imageUrl}`);
+      } catch (err) {
+        logger.warn("Cloudinary upload failed for category update base64, using original", err);
+      }
+    }
+
     if (isDatabaseConnected()) {
       const doc = await CategoryModel.findOneAndUpdate(
         { id },
-        { $set: updates },
+        { $set: payload },
         { new: true }
       ).lean();
       if (!doc) return null;
@@ -267,7 +308,7 @@ export class MongoCategoryRepository implements ICategoryRepository {
 
     this.fallbackMemory[index] = {
       ...this.fallbackMemory[index],
-      ...updates,
+      ...payload,
     };
     return { ...this.fallbackMemory[index] };
   }

@@ -24,6 +24,7 @@ export class CategoriesController {
           hasNextPage: result.hasNextPage,
           hasPrevPage: result.hasPrevPage,
         },
+        stats: result.stats,
       },
     });
   };

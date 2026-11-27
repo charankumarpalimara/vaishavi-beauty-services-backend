@@ -46,7 +46,7 @@ export const validateCreateCategory = (data: unknown): { errors?: FieldValidatio
       iconKey: typeof body.iconKey === "string" ? body.iconKey.trim() : "sparkles",
       imageUrl: (body.imageUrl as string).trim(),
       displayOrder: body.displayOrder !== undefined ? Number(body.displayOrder) : 0,
-      isActive: body.isActive !== undefined ? Boolean(body.isActive) : true,
+      isActive: body.isActive !== undefined ? (body.isActive === true || body.isActive === "true") : true,
     },
   };
 };
@@ -61,7 +61,7 @@ export const validateUpdateCategory = (data: unknown): { errors?: FieldValidatio
   if (body.iconKey !== undefined) value.iconKey = String(body.iconKey).trim();
   if (body.imageUrl !== undefined) value.imageUrl = String(body.imageUrl).trim();
   if (body.displayOrder !== undefined) value.displayOrder = Number(body.displayOrder);
-  if (body.isActive !== undefined) value.isActive = Boolean(body.isActive);
+  if (body.isActive !== undefined) value.isActive = body.isActive === true || body.isActive === "true";
 
   return { value };
 };

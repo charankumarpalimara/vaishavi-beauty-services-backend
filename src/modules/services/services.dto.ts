@@ -12,6 +12,7 @@ export interface CreateServiceDto {
   image?: string;
   isPopular?: boolean;
   tag?: string;
+  isActive?: boolean;
 }
 
 export interface UpdateServiceDto {
@@ -26,6 +27,7 @@ export interface UpdateServiceDto {
   image?: string;
   isPopular?: boolean;
   tag?: string;
+  isActive?: boolean;
 }
 
 export interface UpdateServicePriceDto {
@@ -35,9 +37,26 @@ export interface UpdateServicePriceDto {
 export interface FilterServicesDto {
   category?: string;
   search?: string;
+  isActive?: boolean;
   page?: number;
   limit?: number;
 }
+
+const parseInclusions = (raw: unknown): string[] => {
+  if (Array.isArray(raw)) return raw.map(String);
+  if (typeof raw === "string") {
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed.map(String);
+    } catch {}
+    return raw.split(",").map((s) => s.trim()).filter(Boolean);
+  }
+  return [];
+};
+
+const parseBoolean = (val: unknown): boolean => {
+  return val === true || val === "true" || val === 1 || val === "1";
+};
 
 export const validateCreateService = (data: unknown): { errors?: FieldValidationError[]; value?: CreateServiceDto } => {
   const errors: FieldValidationError[] = [];
@@ -65,10 +84,11 @@ export const validateCreateService = (data: unknown): { errors?: FieldValidation
       originalPrice: body.originalPrice !== undefined ? Number(body.originalPrice) : undefined,
       durationMinutes: body.durationMinutes ? Number(body.durationMinutes) : 30,
       description: typeof body.description === "string" ? body.description.trim() : "",
-      inclusions: Array.isArray(body.inclusions) ? body.inclusions.map(String) : [],
+      inclusions: parseInclusions(body.inclusions),
       image: typeof body.image === "string" ? body.image.trim() : "",
-      isPopular: Boolean(body.isPopular),
+      isPopular: parseBoolean(body.isPopular),
       tag: typeof body.tag === "string" ? body.tag.trim() : undefined,
+      isActive: body.isActive !== undefined ? parseBoolean(body.isActive) : true,
     },
   };
 };
@@ -114,14 +134,17 @@ export const validateUpdateService = (data: unknown): { errors?: FieldValidation
   if (body.image !== undefined && typeof body.image === "string") {
     val.image = body.image.trim();
   }
-  if (body.inclusions !== undefined && Array.isArray(body.inclusions)) {
-    val.inclusions = body.inclusions.map(String);
+  if (body.inclusions !== undefined) {
+    val.inclusions = parseInclusions(body.inclusions);
   }
   if (body.isPopular !== undefined) {
-    val.isPopular = Boolean(body.isPopular);
+    val.isPopular = parseBoolean(body.isPopular);
   }
   if (body.tag !== undefined && typeof body.tag === "string") {
     val.tag = body.tag.trim();
+  }
+  if (body.isActive !== undefined) {
+    val.isActive = parseBoolean(body.isActive);
   }
 
   if (errors.length > 0) return { errors };

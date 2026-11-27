@@ -3,6 +3,7 @@ import { categoriesController } from "./categories.controller.js";
 import { validate } from "../../middlewares/validate.middleware.js";
 import { validateCreateCategory, validateUpdateCategory } from "./categories.dto.js";
 import { authenticateToken, requireAdmin } from "../../middlewares/auth.middleware.js";
+import { multerMemoryUpload, uploadBinaryToCloudinary } from "../../middlewares/uploadMiddleware.js";
 import { asyncWrapper } from "../../utils/asyncWrapper.js";
 
 const categoriesRouter = Router();
@@ -42,6 +43,8 @@ categoriesRouter.post(
   "/admin",
   authenticateToken,
   requireAdmin,
+  multerMemoryUpload.single("image"),
+  uploadBinaryToCloudinary("vaishnavi-beauty/categories"),
   validate(validateCreateCategory, "body"),
   asyncWrapper(categoriesController.createCategory)
 );
@@ -51,6 +54,8 @@ categoriesRouter.patch(
   "/admin/:id",
   authenticateToken,
   requireAdmin,
+  multerMemoryUpload.single("image"),
+  uploadBinaryToCloudinary("vaishnavi-beauty/categories"),
   validate(validateUpdateCategory, "body"),
   asyncWrapper(categoriesController.updateCategory)
 );

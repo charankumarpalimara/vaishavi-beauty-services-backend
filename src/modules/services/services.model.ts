@@ -21,6 +21,7 @@ const ServiceSchema = new Schema<ServiceDocument>(
     image: { type: String, default: "" },
     isPopular: { type: Boolean, default: false },
     tag: { type: String },
+    isActive: { type: Boolean, default: true, index: true },
   },
   {
     timestamps: true,

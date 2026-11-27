@@ -2,6 +2,7 @@ import { Router, Request, Response } from "express";
 import { authenticateToken, requireAdmin } from "../middlewares/auth.middleware.js";
 import { validate } from "../middlewares/validate.middleware.js";
 import { asyncWrapper } from "../utils/asyncWrapper.js";
+import { multerMemoryUpload, uploadBinaryToCloudinary } from "../middlewares/uploadMiddleware.js";
 
 // Controllers
 import { authController } from "../modules/auth/auth.controller.js";
@@ -16,7 +17,7 @@ import { slotsController } from "../modules/slots/slots.controller.js";
 import { validateUpdateSlotSettings, validateToggleDateBlock } from "../modules/slots/slots.dto.js";
 import { usersController } from "../modules/users/users.controller.js";
 import { uploadController } from "../modules/upload/upload.controller.js";
-import multer from "multer";
+import { bannersController } from "../modules/banners/banners.controller.js";
 
 const adminRouter = Router();
 
@@ -62,11 +63,15 @@ adminRouter.get("/services", asyncWrapper(servicesController.getAdminServices));
 adminRouter.get("/services/stats", asyncWrapper(servicesController.getAdminStats));
 adminRouter.post(
   "/services",
+  multerMemoryUpload.single("image"),
+  uploadBinaryToCloudinary("vaishnavi-beauty/services"),
   validate(validateCreateService, "body"),
   asyncWrapper(servicesController.createService)
 );
 adminRouter.patch(
   "/services/:id",
+  multerMemoryUpload.single("image"),
+  uploadBinaryToCloudinary("vaishnavi-beauty/services"),
   validate(validateUpdateService, "body"),
   asyncWrapper(servicesController.updateService)
 );
@@ -84,15 +89,28 @@ adminRouter.get("/categories", asyncWrapper(categoriesController.getAllCategorie
 adminRouter.get("/categories/:id", asyncWrapper(categoriesController.getCategoryById));
 adminRouter.post(
   "/categories",
+  multerMemoryUpload.single("image"),
+  uploadBinaryToCloudinary("vaishnavi-beauty/categories"),
   validate(validateCreateCategory, "body"),
   asyncWrapper(categoriesController.createCategory)
 );
 adminRouter.patch(
   "/categories/:id",
+  multerMemoryUpload.single("image"),
+  uploadBinaryToCloudinary("vaishnavi-beauty/categories"),
   validate(validateUpdateCategory, "body"),
   asyncWrapper(categoriesController.updateCategory)
 );
 adminRouter.delete("/categories/:id", asyncWrapper(categoriesController.deleteCategory));
+
+// ------------------------------------------
+// 🖼️ ADMIN BANNERS & PROMOTIONS MANAGEMENT
+// ------------------------------------------
+adminRouter.get("/banners", asyncWrapper(bannersController.getAllBanners));
+adminRouter.get("/banners/:id", asyncWrapper(bannersController.getBannerById));
+adminRouter.post("/banners", multerMemoryUpload.any(), uploadBinaryToCloudinary("vaishnavi-beauty/banners"), asyncWrapper(bannersController.createBanner));
+adminRouter.patch("/banners/:id", multerMemoryUpload.single("image"), uploadBinaryToCloudinary("vaishnavi-beauty/banners"), asyncWrapper(bannersController.updateBanner));
+adminRouter.delete("/banners/:id", asyncWrapper(bannersController.deleteBanner));
 
 // ------------------------------------------
 // ⏰ ADMIN SLOTS & CONTROLS MANAGEMENT
@@ -112,13 +130,9 @@ adminRouter.post(
 // ------------------------------------------
 // ☁️ ADMIN MEDIA UPLOAD
 // ------------------------------------------
-const upload = multer({
-  storage: multer.memoryStorage(),
-  limits: { fileSize: 10 * 1024 * 1024 },
-});
 adminRouter.post(
   "/upload",
-  upload.single("image"),
+  multerMemoryUpload.single("image"),
   asyncWrapper(uploadController.uploadImage)
 );
 

@@ -3,6 +3,7 @@ import { servicesController } from "./services.controller.js";
 import { validate } from "../../middlewares/validate.middleware.js";
 import { validateCreateService, validateUpdateService, validateUpdateServicePrice } from "./services.dto.js";
 import { authenticateToken, requireAdmin } from "../../middlewares/auth.middleware.js";
+import { multerMemoryUpload, uploadBinaryToCloudinary } from "../../middlewares/uploadMiddleware.js";
 import { asyncWrapper } from "../../utils/asyncWrapper.js";
 
 const servicesRouter = Router();
@@ -33,6 +34,8 @@ servicesRouter.post(
   "/admin",
   authenticateToken,
   requireAdmin,
+  multerMemoryUpload.single("image"),
+  uploadBinaryToCloudinary("vaishnavi-beauty/services"),
   validate(validateCreateService, "body"),
   asyncWrapper(servicesController.createService)
 );
@@ -42,6 +45,8 @@ servicesRouter.patch(
   "/admin/:id",
   authenticateToken,
   requireAdmin,
+  multerMemoryUpload.single("image"),
+  uploadBinaryToCloudinary("vaishnavi-beauty/services"),
   validate(validateUpdateService, "body"),
   asyncWrapper(servicesController.updateService)
 );

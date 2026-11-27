@@ -7,6 +7,7 @@ import { servicesRouter } from "../modules/services/index.js";
 import { bookingsRouter } from "../modules/bookings/index.js";
 import { slotsRouter } from "../modules/slots/index.js";
 import { uploadRouter } from "../modules/upload/index.js";
+import { bannersRouter } from "../modules/banners/index.js";
 import config from "../config/env.config.js";
 
 const apiRouter = Router();
@@ -45,5 +46,6 @@ apiRouter.use("/services", servicesRouter);
 apiRouter.use("/bookings", bookingsRouter);
 apiRouter.use("/slots", slotsRouter);
 apiRouter.use("/upload", uploadRouter);
+apiRouter.use("/banners", bannersRouter);
 
 export default apiRouter;

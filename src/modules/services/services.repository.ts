@@ -3,6 +3,7 @@ import { FilterServicesDto } from "./services.dto.js";
 import { ServiceModel } from "./services.model.js";
 import { INITIAL_SERVICES } from "../../data/mockData.js";
 import { isDatabaseConnected } from "../../config/database.js";
+import { uploadService } from "../upload/upload.service.js";
 import logger from "../../utils/logger.js";
 
 export interface PaginationParams {
@@ -12,6 +13,8 @@ export interface PaginationParams {
 
 export interface ServiceStats {
   totalServices: number;
+  activeCount: number;
+  inactiveCount: number;
   activeCategoriesCount: number;
   popularCount: number;
   minPrice: number;
@@ -66,6 +69,8 @@ export class MongoServiceRepository implements IServiceRepository {
       await this.ensureSeeded();
       const all = await ServiceModel.find().lean();
       const totalServices = all.length;
+      const activeCount = all.filter((s) => s.isActive !== false).length;
+      const inactiveCount = all.filter((s) => s.isActive === false).length;
       const categoriesSet = new Set(all.map((s) => s.categoryId));
       const popularCount = all.filter((s) => s.isPopular || Boolean(s.tag)).length;
       const prices = all.map((s) => s.price);
@@ -75,6 +80,8 @@ export class MongoServiceRepository implements IServiceRepository {
 
       return {
         totalServices,
+        activeCount,
+        inactiveCount,
         activeCategoriesCount: categoriesSet.size,
         popularCount,
         minPrice,
@@ -85,6 +92,8 @@ export class MongoServiceRepository implements IServiceRepository {
 
     const all = this.fallbackMemory;
     const totalServices = all.length;
+    const activeCount = all.filter((s) => s.isActive !== false).length;
+    const inactiveCount = all.filter((s) => s.isActive === false).length;
     const categoriesSet = new Set(all.map((s) => s.categoryId));
     const popularCount = all.filter((s) => s.isPopular || Boolean(s.tag)).length;
     const prices = all.map((s) => s.price);
@@ -94,6 +103,8 @@ export class MongoServiceRepository implements IServiceRepository {
 
     return {
       totalServices,
+      activeCount,
+      inactiveCount,
       activeCategoriesCount: categoriesSet.size,
       popularCount,
       minPrice,
@@ -109,6 +120,10 @@ export class MongoServiceRepository implements IServiceRepository {
 
       if (filter?.category && filter.category !== "all") {
         query.categoryId = filter.category;
+      }
+
+      if (filter?.isActive !== undefined) {
+        query.isActive = filter.isActive;
       }
 
       if (filter?.search) {
@@ -135,12 +150,16 @@ export class MongoServiceRepository implements IServiceRepository {
         image: doc.image,
         isPopular: doc.isPopular,
         tag: doc.tag,
+        isActive: doc.isActive !== false,
       }));
     }
 
     let result = [...this.fallbackMemory];
     if (filter?.category && filter.category !== "all") {
       result = result.filter((s) => s.categoryId === filter.category);
+    }
+    if (filter?.isActive !== undefined) {
+      result = result.filter((s) => (s.isActive !== false) === filter.isActive);
     }
     if (filter?.search) {
       const q = filter.search.toLowerCase();
@@ -169,6 +188,10 @@ export class MongoServiceRepository implements IServiceRepository {
 
       if (filter?.category && filter.category !== "all") {
         query.categoryId = filter.category;
+      }
+
+      if (filter?.isActive !== undefined) {
+        query.isActive = filter.isActive;
       }
 
       if (filter?.search) {
@@ -203,6 +226,7 @@ export class MongoServiceRepository implements IServiceRepository {
         image: doc.image,
         isPopular: doc.isPopular,
         tag: doc.tag,
+        isActive: doc.isActive !== false,
       }));
 
       const totalPages = Math.ceil(total / limit) || 1;
@@ -223,6 +247,9 @@ export class MongoServiceRepository implements IServiceRepository {
     let all = [...this.fallbackMemory];
     if (filter?.category && filter.category !== "all") {
       all = all.filter((s) => s.categoryId === filter.category);
+    }
+    if (filter?.isActive !== undefined) {
+      all = all.filter((s) => (s.isActive !== false) === filter.isActive);
     }
     if (filter?.search) {
       const q = filter.search.toLowerCase();
@@ -270,6 +297,7 @@ export class MongoServiceRepository implements IServiceRepository {
         image: doc.image,
         isPopular: doc.isPopular,
         tag: doc.tag,
+        isActive: doc.isActive !== false,
       };
     }
 
@@ -278,21 +306,43 @@ export class MongoServiceRepository implements IServiceRepository {
   }
 
   public async create(service: ServiceItem): Promise<ServiceItem> {
+    const payload = { ...service };
+    if (payload.image?.startsWith("data:image")) {
+      try {
+        const uploadRes = await uploadService.uploadBase64(payload.image, "vaishnavi-beauty/services");
+        payload.image = uploadRes.secureUrl;
+        logger.info(`☁️ Service image uploaded to Cloudinary: ${payload.image}`);
+      } catch (err) {
+        logger.warn("Cloudinary upload failed for service base64, using original", err);
+      }
+    }
+
     if (isDatabaseConnected()) {
-      const doc = await ServiceModel.create(service);
+      const doc = await ServiceModel.create(payload);
       const json = doc.toJSON() as ServiceItem;
       return json;
     }
 
-    this.fallbackMemory.unshift(service);
-    return { ...service };
+    this.fallbackMemory.unshift(payload);
+    return { ...payload };
   }
 
   public async update(id: string, updates: Partial<ServiceItem>): Promise<ServiceItem | null> {
+    const payload = { ...updates };
+    if (payload.image?.startsWith("data:image")) {
+      try {
+        const uploadRes = await uploadService.uploadBase64(payload.image, "vaishnavi-beauty/services");
+        payload.image = uploadRes.secureUrl;
+        logger.info(`☁️ Service image update uploaded to Cloudinary: ${payload.image}`);
+      } catch (err) {
+        logger.warn("Cloudinary upload failed for service update base64, using original", err);
+      }
+    }
+
     if (isDatabaseConnected()) {
       const doc = await ServiceModel.findOneAndUpdate(
         { id },
-        { $set: updates },
+        { $set: payload },
         { new: true }
       ).lean();
 
@@ -312,6 +362,7 @@ export class MongoServiceRepository implements IServiceRepository {
         image: doc.image,
         isPopular: doc.isPopular,
         tag: doc.tag,
+        isActive: doc.isActive !== false,
       };
     }
 

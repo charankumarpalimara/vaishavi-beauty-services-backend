@@ -35,9 +35,15 @@ export class ServicesController {
 
   // 🔒 Admin-only endpoint: Returns paginated services WITH full business & catalog stats
   public getAdminServices = async (req: Request, res: Response): Promise<Response> => {
+    let isActiveFilter: boolean | undefined = undefined;
+    if (req.query.isActive !== undefined && req.query.isActive !== "" && req.query.isActive !== "all") {
+      isActiveFilter = req.query.isActive === "true" || req.query.isActive === "active";
+    }
+
     const filter: FilterServicesDto = {
       category: typeof req.query.category === "string" ? req.query.category : undefined,
       search: typeof req.query.search === "string" ? req.query.search : undefined,
+      isActive: isActiveFilter,
     };
 
     const page = Math.max(1, parseInt(req.query.page as string, 10) || 1);
