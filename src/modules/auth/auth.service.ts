@@ -70,15 +70,32 @@ export class AuthService {
   public async userLogin(dto: UserLoginDto): Promise<LoginResult> {
     const cleanPhone = dto.phone.trim();
 
-    // 1. Look up in User Model / Repository
+    // 1. Look up in User Model / Repository (by phone, +91 phone, or email)
     let user = await this.userRepo.findByPhone(cleanPhone);
+
+    // If user exists, but name in DB was default "Valued Customer" and a real name was provided
+    if (user && dto.name && dto.name.trim().length > 0 && dto.name.trim() !== "Valued Customer") {
+      if (user.name === "Valued Customer" || !user.name) {
+        const updated = await this.userRepo.update(user.id, { name: dto.name.trim() });
+        if (updated) {
+          user = updated;
+        }
+      }
+    }
 
     // 2. If user does not exist in DB yet, auto-register them
     if (!user) {
+      const digits = cleanPhone.replace(/\D/g, "");
+      const normalizedPhone =
+        digits.length === 10 ? digits : digits.length > 10 ? digits.slice(-10) : cleanPhone;
+
       const newUser: UserEntity = {
         id: `usr-${Date.now()}`,
-        name: dto.name || "Valued Customer",
-        phone: cleanPhone,
+        name:
+          dto.name && dto.name.trim().length > 0 && dto.name.trim() !== "Valued Customer"
+            ? dto.name.trim()
+            : "Valued Customer",
+        phone: normalizedPhone,
         role: "user",
         isActive: true,
       };

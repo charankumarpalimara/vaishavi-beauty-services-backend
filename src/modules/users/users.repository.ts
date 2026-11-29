@@ -26,10 +26,44 @@ export class MongoUserRepository implements IUserRepository {
 
   public async findByPhone(phone: string): Promise<UserDocument | UserEntity | null> {
     const cleanPhone = phone.trim();
+    if (!cleanPhone) return null;
+
+    const isEmail = cleanPhone.includes("@");
+    const digits = cleanPhone.replace(/\D/g, "");
+    const core10 = digits.length >= 10 ? digits.slice(-10) : digits;
+
     if (isDatabaseConnected()) {
-      return UserModel.findOne({ phone: cleanPhone });
+      if (isEmail) {
+        return UserModel.findOne({ email: cleanPhone.toLowerCase() });
+      }
+
+      const orConditions: Array<Record<string, unknown>> = [
+        { phone: cleanPhone },
+      ];
+
+      if (core10.length >= 8) {
+        orConditions.push(
+          { phone: core10 },
+          { phone: `+91${core10}` },
+          { phone: `+91 ${core10}` },
+          { phone: `0${core10}` },
+          { phone: new RegExp(`${core10}$`) }
+        );
+      }
+
+      return UserModel.findOne({ $or: orConditions });
     }
-    const item = this.fallbackMemory.find((u) => u.phone === cleanPhone);
+
+    const item = this.fallbackMemory.find((u) => {
+      if (isEmail) {
+        return u.email?.toLowerCase() === cleanPhone.toLowerCase();
+      }
+      const uDigits = u.phone.replace(/\D/g, "");
+      return (
+        u.phone === cleanPhone ||
+        (core10.length >= 8 && (uDigits.endsWith(core10) || core10.endsWith(uDigits)))
+      );
+    });
     return item ? { ...item } : null;
   }
 

@@ -1,6 +1,15 @@
 import dotenv from "dotenv";
+import path from "path";
+import { fileURLToPath } from "url";
 
+const currentDir = path.dirname(fileURLToPath(import.meta.url));
+
+// Load .env from backend directory or project root
 dotenv.config();
+dotenv.config({ path: path.resolve(currentDir, "../../../backend/.env") });
+dotenv.config({ path: path.resolve(currentDir, "../../.env") });
+dotenv.config({ path: path.resolve(process.cwd(), "backend/.env") });
+dotenv.config({ path: path.resolve(process.cwd(), ".env") });
 
 export interface EnvConfig {
   NODE_ENV: "development" | "production" | "test";

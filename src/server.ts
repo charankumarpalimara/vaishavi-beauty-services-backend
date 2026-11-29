@@ -8,10 +8,10 @@ const server = http.createServer(app);
 let currentPort = config.PORT;
 
 const startListening = (): void => {
-  server.listen(currentPort, () => {
+  server.listen(currentPort, "0.0.0.0", () => {
     logger.info(`=======================================================`);
     logger.info(`🌸 Vaishnavi Beauty Backend API [${config.NODE_ENV}]`);
-    logger.info(`🚀 Listening on http://localhost:${currentPort}`);
+    logger.info(`🚀 Listening on http://0.0.0.0:${currentPort} (LAN & Localhost)`);
     logger.info(`👉 Health check:   http://localhost:${currentPort}/api/health`);
     logger.info(`👉 Admin API:      http://localhost:${currentPort}/api/admin (🔒 Token Required)`);
     logger.info(`👉 User API:       http://localhost:${currentPort}/api/user`);
@@ -31,7 +31,7 @@ server.on("error", (err: NodeJS.ErrnoException) => {
     logger.warn(`⚠️ Port ${currentPort} is already in use (on macOS this is often AirPlay Receiver).`);
     logger.warn(`🔄 Automatically switching to port ${nextPort}...`);
     currentPort = nextPort;
-    server.listen(currentPort);
+    server.listen(currentPort, "0.0.0.0");
   } else {
     logger.error("HTTP server error:", err);
     process.exit(1);

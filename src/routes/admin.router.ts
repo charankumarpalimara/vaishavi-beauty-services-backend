@@ -75,6 +75,20 @@ adminRouter.patch(
   validate(validateUpdateService, "body"),
   asyncWrapper(servicesController.updateService)
 );
+adminRouter.put(
+  "/services/:id",
+  multerMemoryUpload.single("image"),
+  uploadBinaryToCloudinary("vaishnavi-beauty/services"),
+  validate(validateUpdateService, "body"),
+  asyncWrapper(servicesController.updateService)
+);
+adminRouter.post(
+  "/services/:id",
+  multerMemoryUpload.single("image"),
+  uploadBinaryToCloudinary("vaishnavi-beauty/services"),
+  validate(validateUpdateService, "body"),
+  asyncWrapper(servicesController.updateService)
+);
 adminRouter.patch(
   "/services/:id/price",
   validate(validateUpdateServicePrice, "body"),
@@ -101,6 +115,20 @@ adminRouter.patch(
   validate(validateUpdateCategory, "body"),
   asyncWrapper(categoriesController.updateCategory)
 );
+adminRouter.put(
+  "/categories/:id",
+  multerMemoryUpload.single("image"),
+  uploadBinaryToCloudinary("vaishnavi-beauty/categories"),
+  validate(validateUpdateCategory, "body"),
+  asyncWrapper(categoriesController.updateCategory)
+);
+adminRouter.post(
+  "/categories/:id",
+  multerMemoryUpload.single("image"),
+  uploadBinaryToCloudinary("vaishnavi-beauty/categories"),
+  validate(validateUpdateCategory, "body"),
+  asyncWrapper(categoriesController.updateCategory)
+);
 adminRouter.delete("/categories/:id", asyncWrapper(categoriesController.deleteCategory));
 
 // ------------------------------------------
@@ -110,6 +138,8 @@ adminRouter.get("/banners", asyncWrapper(bannersController.getAllBanners));
 adminRouter.get("/banners/:id", asyncWrapper(bannersController.getBannerById));
 adminRouter.post("/banners", multerMemoryUpload.any(), uploadBinaryToCloudinary("vaishnavi-beauty/banners"), asyncWrapper(bannersController.createBanner));
 adminRouter.patch("/banners/:id", multerMemoryUpload.single("image"), uploadBinaryToCloudinary("vaishnavi-beauty/banners"), asyncWrapper(bannersController.updateBanner));
+adminRouter.put("/banners/:id", multerMemoryUpload.single("image"), uploadBinaryToCloudinary("vaishnavi-beauty/banners"), asyncWrapper(bannersController.updateBanner));
+adminRouter.post("/banners/:id", multerMemoryUpload.single("image"), uploadBinaryToCloudinary("vaishnavi-beauty/banners"), asyncWrapper(bannersController.updateBanner));
 adminRouter.delete("/banners/:id", asyncWrapper(bannersController.deleteBanner));
 
 // ------------------------------------------
