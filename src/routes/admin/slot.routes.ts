@@ -9,6 +9,7 @@ router.use(authenticateToken, requireAdmin);
 
 router.get("/", asyncWrapper(adminSlotController.getSlots));
 router.put("/", asyncWrapper(adminSlotController.updateSlots));
+router.patch("/", asyncWrapper(adminSlotController.updateSlots));
 router.post("/block-date", asyncWrapper(adminSlotController.blockDate));
 
 export default router;

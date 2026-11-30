@@ -8,6 +8,7 @@ export interface IBookingItem {
 
 export interface IBooking {
   id: string;
+  userId?: string;
   clientName: string;
   phone: string;
   altPhone?: string;
@@ -39,6 +40,7 @@ const BookingItemSchema = new Schema(
 const BookingSchema = new Schema<BookingDocument>(
   {
     id: { type: String, required: true, unique: true, index: true },
+    userId: { type: String, index: true },
     clientName: { type: String, required: true, trim: true },
     phone: { type: String, required: true, trim: true, index: true },
     altPhone: { type: String },

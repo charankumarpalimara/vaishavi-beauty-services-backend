@@ -15,8 +15,8 @@ export const adminSlotController = {
   },
 
   async blockDate(req: Request, res: Response) {
-    const { date, isBlocked } = req.body;
-    const result = await slotService.blockDate(date, isBlocked);
+    const { date, isBlocked, reason } = req.body;
+    const result = await slotService.blockDate(date, isBlocked ?? true, reason);
     return ApiResponse.success(res, result);
   },
 };

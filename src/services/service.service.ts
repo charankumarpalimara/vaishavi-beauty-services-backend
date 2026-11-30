@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import { ServiceModel, IService } from "../models/index.js";
 import { ensureDatabaseConnected } from "../config/database.js";
 import { NotFoundError } from "../errors/notFoundError.js";
@@ -29,10 +30,13 @@ export class ServiceService {
     return q.lean();
   }
 
-  // 2. Get service by ID
+  // 2. Get service by ID (supports both custom `id` and MongoDB `_id`)
   async getServiceById(id: string) {
     ensureDatabaseConnected();
-    const service = await ServiceModel.findOne({ id }).lean();
+    const query = mongoose.Types.ObjectId.isValid(id)
+      ? { $or: [{ id }, { _id: id }] }
+      : { id };
+    const service = await ServiceModel.findOne(query).lean();
     if (!service) throw new NotFoundError("Service not found");
     return service;
   }

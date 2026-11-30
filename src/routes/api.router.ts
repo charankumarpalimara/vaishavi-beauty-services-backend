@@ -160,7 +160,7 @@ apiRouter.get("/services/:id", asyncWrapper(userServiceController.getServiceById
 
 // Bookings
 apiRouter.post("/bookings", asyncWrapper(userBookingController.createBooking));
-apiRouter.get("/bookings/my", asyncWrapper(userBookingController.getMyBookings));
+apiRouter.get("/bookings/my", authenticateToken, asyncWrapper(userBookingController.getMyBookings));
 apiRouter.get(
   "/bookings/admin",
   authenticateToken,
@@ -179,10 +179,12 @@ apiRouter.patch(
   requireAdmin,
   asyncWrapper(adminBookingController.updateBookingStatus)
 );
+apiRouter.get("/bookings/:id", asyncWrapper(userBookingController.getBookingById));
 
 // Slots
 apiRouter.get("/slots", asyncWrapper(userSlotController.getSlots));
 apiRouter.get("/slots/availability", asyncWrapper(userSlotController.getAvailability));
+apiRouter.get("/slots/availability/:year/:month", asyncWrapper(userSlotController.getAvailability));
 apiRouter.get(
   "/slots/admin",
   authenticateToken,
@@ -190,6 +192,12 @@ apiRouter.get(
   asyncWrapper(adminSlotController.getSlots)
 );
 apiRouter.put(
+  "/slots/admin",
+  authenticateToken,
+  requireAdmin,
+  asyncWrapper(adminSlotController.updateSlots)
+);
+apiRouter.patch(
   "/slots/admin",
   authenticateToken,
   requireAdmin,

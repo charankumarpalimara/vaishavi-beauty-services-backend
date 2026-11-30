@@ -48,6 +48,7 @@ export class BookingService {
 
     const newBooking: IBooking = {
       id: `bk-${Date.now()}`,
+      userId: data.userId,
       clientName: data.clientName || data.name || "Customer",
       phone,
       altPhone: data.altPhone,
@@ -78,15 +79,20 @@ export class BookingService {
     return updated;
   }
 
-  // 5. Get user's own bookings by phone (client)
-  async getUserBookings(phoneParam?: string) {
+  // 5. Get user's own bookings strictly by authenticated userId (and phone fallback for legacy records)
+  async getUserBookings(userId?: string, phone?: string) {
     ensureDatabaseConnected();
-    const clean = cleanPhoneNum(phoneParam || "");
+    const clean = cleanPhoneNum(phone || "");
 
-    const query: Record<string, unknown> = {};
-    if (clean) {
-      query.phone = { $regex: clean };
+    const orConditions: Record<string, unknown>[] = [];
+    if (userId) orConditions.push({ userId });
+    if (clean) orConditions.push({ phone: { $regex: clean } });
+
+    if (orConditions.length === 0) {
+      return [];
     }
+
+    const query = orConditions.length === 1 ? orConditions[0] : { $or: orConditions };
     return BookingModel.find(query).sort({ createdAt: -1 }).lean();
   }
 }
