@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import config from "./env.config.js";
 import logger from "../utils/logger.js";
+import { InternalServerError } from "../errors/internalServerError.js";
 
 let isConnected = false;
 
@@ -29,11 +30,14 @@ export const connectDatabase = async (): Promise<boolean> => {
     });
 
     isConnected = true;
+    // Auto-seed initial data if collections are empty
+    import("./seed.js").then(({ seedDatabase }) => {
+      seedDatabase().catch((e) => logger.warn("Seed error:", e));
+    });
     return true;
   } catch (err: unknown) {
     const errorMsg = err instanceof Error ? err.message : String(err);
-    logger.warn(`⚠️ MongoDB connection could not be established (${errorMsg}).`);
-    logger.warn(`💡 Running with in-memory persistence fallback. (Start MongoDB on ${config.MONGODB_URI} to persist data).`);
+    logger.error(`❌ MongoDB connection could not be established (${errorMsg}).`);
     return false;
   }
 };
@@ -48,4 +52,10 @@ export const disconnectDatabase = async (): Promise<void> => {
 
 export const isDatabaseConnected = (): boolean => {
   return mongoose.connection.readyState === 1;
+};
+
+export const ensureDatabaseConnected = (): void => {
+  if (!isDatabaseConnected()) {
+    throw new InternalServerError("Database connection unavailable. Please try again shortly.");
+  }
 };

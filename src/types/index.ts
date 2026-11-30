@@ -1,9 +1,28 @@
 export * from "./auth.types.js";
-export * from "../modules/admin/admin.entity.js";
-export * from "../modules/users/users.entity.js";
-export * from "../modules/categories/categories.entity.js";
-export * from "../modules/services/services.entity.js";
-export * from "../modules/bookings/bookings.entity.js";
-export * from "../modules/slots/slots.entity.js";
+export * from "../models/index.js";
 export * from "../constants/httpStatusCodes.js";
 export * from "../utils/apiResponse.js";
+
+import {
+  IBooking,
+  IService,
+  ICategory,
+  IAdmin,
+  IUser,
+  ISlotSettings,
+  IDayScheduleConfig,
+  IDaySlotItem,
+  IBanner,
+} from "../models/index.js";
+
+export type BookingRecord = IBooking;
+export type ServiceItem = IService;
+export type CategoryItem = ICategory;
+export type AdminEntity = IAdmin;
+export type UserEntity = IUser;
+export type SlotAvailability = ISlotSettings;
+export type DayScheduleConfig = IDayScheduleConfig;
+export type DaySlotItem = IDaySlotItem;
+export type BannerEntity = IBanner;
+export type BookingStatus = "Pending" | "Confirmed" | "Completed" | "Cancelled";
+export type ServiceLocationType = "home" | "studio";

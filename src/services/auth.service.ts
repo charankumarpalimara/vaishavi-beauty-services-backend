@@ -1,0 +1,206 @@
+import bcrypt from "bcryptjs";
+import { AdminModel, UserModel, IUser } from "../models/index.js";
+import { generateToken } from "../utils/token.js";
+import { ensureDatabaseConnected } from "../config/database.js";
+import config from "../config/env.config.js";
+import { UnauthorizedError } from "../errors/unauthorizedError.js";
+import { BadRequestError } from "../errors/badRequestError.js";
+
+export const cleanPhoneNum = (phone: string): string => {
+  return (phone || "").replace(/^\+91/, "").replace(/[^0-9]/g, "");
+};
+
+export class AuthService {
+  // 1. Admin Login (username + required password)
+  async adminLogin(username: string, password: string) {
+    ensureDatabaseConnected();
+    const cleanUsername = (username || "").trim().toLowerCase();
+    const cleanPassword = (password || "").trim();
+
+    if (!cleanUsername || !cleanPassword) {
+      throw new BadRequestError("Username and password are required.");
+    }
+
+    const admin = await AdminModel.findOne({ username: cleanUsername });
+    if (!admin) {
+      throw new UnauthorizedError("Invalid admin credentials.");
+    }
+
+    const isMatch = await admin.comparePassword(cleanPassword);
+    if (!isMatch) {
+      throw new UnauthorizedError("Invalid admin credentials.");
+    }
+
+    admin.lastLogin = new Date().toISOString();
+    await admin.save().catch(() => null);
+
+    const token = generateToken({
+      id: admin.id,
+      username: admin.username,
+      role: "admin",
+      name: admin.name,
+      phone: admin.phone,
+    });
+
+    return {
+      token,
+      user: {
+        id: admin.id,
+        username: admin.username,
+        role: "admin",
+        name: admin.name,
+        phone: admin.phone,
+      },
+      expiresIn: config.JWT_EXPIRES_IN,
+    };
+  }
+
+  // 2. Client Login (email or phone + required password)
+  async userLogin(identifier: string, password: string) {
+    ensureDatabaseConnected();
+    const rawId = (identifier || "").trim();
+    const cleanPassword = (password || "").trim();
+
+    if (!rawId) {
+      throw new BadRequestError("Please enter your email address or mobile number.");
+    }
+
+    if (!cleanPassword) {
+      throw new BadRequestError("Password is required.");
+    }
+
+    if (cleanPassword.length < 6) {
+      throw new BadRequestError("Password must be at least 6 characters.");
+    }
+
+    const isEmail = rawId.includes("@");
+    let query: Record<string, unknown>;
+
+    if (isEmail) {
+      const cleanEmail = rawId.toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+        throw new BadRequestError("Please enter a valid email address.");
+      }
+      query = { email: cleanEmail };
+    } else {
+      const cleanPhone = cleanPhoneNum(rawId);
+      if (!cleanPhone || cleanPhone.length < 10) {
+        throw new BadRequestError("Please enter a valid 10-digit mobile number or email address.");
+      }
+      query = {
+        $or: [
+          { phone: cleanPhone },
+          { phone: `+91${cleanPhone}` },
+          { phone: `+91 ${cleanPhone}` },
+        ],
+      };
+    }
+
+    const user = await UserModel.findOne(query);
+
+    if (!user) {
+      throw new UnauthorizedError(
+        "No account found for this email or mobile number. Please register first."
+      );
+    }
+
+    if (!user.password) {
+      throw new UnauthorizedError(
+        "No password set for this account. Please register to set a password."
+      );
+    }
+
+    const isMatch = await user.comparePassword(cleanPassword);
+    if (!isMatch) {
+      throw new UnauthorizedError("Incorrect password. Please try again.");
+    }
+
+    const payload = {
+      id: user.id,
+      username: user.phone,
+      phone: user.phone,
+      email: user.email,
+      address: user.address,
+      name: user.name,
+      role: "user" as const,
+    };
+
+    const token = generateToken(payload);
+
+    return {
+      token,
+      user: payload,
+      expiresIn: config.JWT_EXPIRES_IN,
+    };
+  }
+
+  // 3. Explicit Customer Registration (phone + required password)
+  async userRegister(data: {
+    name?: string;
+    phone: string;
+    password: string;
+    email?: string;
+    address?: string;
+    notes?: string;
+  }) {
+    ensureDatabaseConnected();
+    const cleanPhone = cleanPhoneNum(data.phone || "");
+    const cleanPassword = (data.password || "").trim();
+
+    if (!cleanPhone || cleanPhone.length < 10) {
+      throw new BadRequestError("Please enter a valid 10-digit mobile number.");
+    }
+
+    if (!cleanPassword || cleanPassword.length < 6) {
+      throw new BadRequestError("Password must be at least 6 characters.");
+    }
+
+    const hashedPassword = await bcrypt.hash(cleanPassword, 10);
+
+    let user = await UserModel.findOne({
+      $or: [
+        { phone: cleanPhone },
+        { phone: `+91${cleanPhone}` },
+      ],
+    });
+
+    if (user) {
+      user.name = (data.name || "").trim() || user.name;
+      user.password = hashedPassword;
+      if (data.email) user.email = data.email.trim().toLowerCase();
+      if (data.address) user.address = data.address.trim();
+      if (data.notes) user.notes = data.notes.trim();
+      await user.save();
+    } else {
+      user = await UserModel.create({
+        id: `usr-${Date.now()}`,
+        name: (data.name || "").trim() || "Valued Customer",
+        phone: cleanPhone,
+        password: hashedPassword,
+        email: data.email ? data.email.trim().toLowerCase() : undefined,
+        address: data.address ? data.address.trim() : "",
+        notes: data.notes ? data.notes.trim() : "",
+        role: "user",
+        isActive: true,
+      });
+    }
+
+    const payload = {
+      id: user.id,
+      username: user.phone,
+      phone: user.phone,
+      name: user.name,
+      role: "user" as const,
+    };
+
+    const token = generateToken(payload);
+
+    return {
+      token,
+      user: payload,
+      expiresIn: config.JWT_EXPIRES_IN,
+    };
+  }
+}
+
+export const authService = new AuthService();

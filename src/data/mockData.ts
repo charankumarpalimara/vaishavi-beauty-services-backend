@@ -1,4 +1,4 @@
-import { ServiceItem, BookingRecord, SlotAvailability, CategoryItem } from "../types/index.js";
+import { ServiceItem, BookingRecord, SlotAvailability, CategoryItem, AdminEntity, BannerEntity } from "../types/index.js";
 
 export const INITIAL_CATEGORIES: CategoryItem[] = [
   {
@@ -546,4 +546,147 @@ export const INITIAL_SLOT_SETTINGS: SlotAvailability = {
   maxBookingsPerDay: 6,
   doorstepRadiusKm: 15,
   blockedDates: ["2026-11-25 (Outstation Bridal Muhurtham)"],
+  weeklySchedule: [
+    {
+      day: "Monday",
+      isOpen: true,
+      startTime: "09:00",
+      endTime: "20:00",
+      maxBookingsPerSlot: 2,
+      serviceTypes: "all",
+      slots: [
+        { id: "mon-1", timeRange: "09:00 AM - 12:00 PM", isActive: true, tag: "Morning" },
+        { id: "mon-2", timeRange: "12:00 PM - 03:00 PM", isActive: true, tag: "Afternoon" },
+        { id: "mon-3", timeRange: "03:00 PM - 06:00 PM", isActive: true, tag: "Evening" },
+        { id: "mon-4", timeRange: "06:00 PM - 08:00 PM", isActive: true, tag: "Late Evening" },
+      ],
+    },
+    {
+      day: "Tuesday",
+      isOpen: true,
+      startTime: "09:00",
+      endTime: "20:00",
+      maxBookingsPerSlot: 2,
+      serviceTypes: "all",
+      slots: [
+        { id: "tue-1", timeRange: "09:00 AM - 12:00 PM", isActive: true, tag: "Morning" },
+        { id: "tue-2", timeRange: "12:00 PM - 03:00 PM", isActive: true, tag: "Afternoon" },
+        { id: "tue-3", timeRange: "03:00 PM - 06:00 PM", isActive: true, tag: "Evening" },
+        { id: "tue-4", timeRange: "06:00 PM - 08:00 PM", isActive: true, tag: "Late Evening" },
+      ],
+    },
+    {
+      day: "Wednesday",
+      isOpen: true,
+      startTime: "09:00",
+      endTime: "20:00",
+      maxBookingsPerSlot: 2,
+      serviceTypes: "all",
+      slots: [
+        { id: "wed-1", timeRange: "09:00 AM - 12:00 PM", isActive: true, tag: "Morning" },
+        { id: "wed-2", timeRange: "12:00 PM - 03:00 PM", isActive: true, tag: "Afternoon" },
+        { id: "wed-3", timeRange: "03:00 PM - 06:00 PM", isActive: true, tag: "Evening" },
+        { id: "wed-4", timeRange: "06:00 PM - 08:00 PM", isActive: true, tag: "Late Evening" },
+      ],
+    },
+    {
+      day: "Thursday",
+      isOpen: true,
+      startTime: "09:00",
+      endTime: "20:00",
+      maxBookingsPerSlot: 2,
+      serviceTypes: "all",
+      slots: [
+        { id: "thu-1", timeRange: "09:00 AM - 12:00 PM", isActive: true, tag: "Morning" },
+        { id: "thu-2", timeRange: "12:00 PM - 03:00 PM", isActive: true, tag: "Afternoon" },
+        { id: "thu-3", timeRange: "03:00 PM - 06:00 PM", isActive: true, tag: "Evening" },
+        { id: "thu-4", timeRange: "06:00 PM - 08:00 PM", isActive: true, tag: "Late Evening" },
+      ],
+    },
+    {
+      day: "Friday",
+      isOpen: true,
+      startTime: "09:00",
+      endTime: "20:00",
+      maxBookingsPerSlot: 2,
+      serviceTypes: "all",
+      slots: [
+        { id: "fri-1", timeRange: "09:00 AM - 12:00 PM", isActive: true, tag: "Morning" },
+        { id: "fri-2", timeRange: "12:00 PM - 03:00 PM", isActive: true, tag: "Afternoon" },
+        { id: "fri-3", timeRange: "03:00 PM - 06:00 PM", isActive: true, tag: "Evening" },
+        { id: "fri-4", timeRange: "06:00 PM - 08:00 PM", isActive: true, tag: "Late Evening" },
+      ],
+    },
+    {
+      day: "Saturday",
+      isOpen: true,
+      startTime: "08:00",
+      endTime: "21:00",
+      maxBookingsPerSlot: 3,
+      serviceTypes: "all",
+      slots: [
+        { id: "sat-1", timeRange: "08:00 AM - 11:00 AM", isActive: true, tag: "Morning" },
+        { id: "sat-2", timeRange: "11:00 AM - 02:00 PM", isActive: true, tag: "Afternoon" },
+        { id: "sat-3", timeRange: "02:00 PM - 05:00 PM", isActive: true, tag: "Evening" },
+        { id: "sat-4", timeRange: "05:00 PM - 09:00 PM", isActive: true, tag: "Late Evening" },
+      ],
+    },
+    {
+      day: "Sunday",
+      isOpen: true,
+      startTime: "08:00",
+      endTime: "21:00",
+      maxBookingsPerSlot: 3,
+      serviceTypes: "all",
+      slots: [
+        { id: "sun-1", timeRange: "08:00 AM - 11:00 AM", isActive: true, tag: "Morning" },
+        { id: "sun-2", timeRange: "11:00 AM - 02:00 PM", isActive: true, tag: "Afternoon" },
+        { id: "sun-3", timeRange: "02:00 PM - 05:00 PM", isActive: true, tag: "Evening" },
+        { id: "sun-4", timeRange: "05:00 PM - 09:00 PM", isActive: true, tag: "Late Evening" },
+      ],
+    },
+  ],
 };
+
+export const DEFAULT_SLOT_SETTINGS = INITIAL_SLOT_SETTINGS;
+
+export const DEFAULT_ADMIN: AdminEntity = {
+  id: "admin-master",
+  username: "admin",
+  password: "password123",
+  name: "Salon Director Anusha",
+  phone: "9618409290",
+  role: "admin",
+  isActive: true,
+};
+
+export const DEFAULT_BANNERS: BannerEntity[] = [
+  {
+    id: "banner-1",
+    title: "Signature Doorstep Bridal Makeover",
+    subtitle: "Flawless HD makeup, customized saree draping & hairstyling at your comfort.",
+    badge: "Special Offer",
+    discountText: "Flat 20% Off",
+    imageUrl: "https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=1200&q=80",
+    linkUrl: "/#services",
+    buttonText: "Book Now",
+    platform: "web",
+    screen: "web_hero",
+    displayOrder: 1,
+    isActive: true,
+  },
+  {
+    id: "banner-2",
+    title: "Luxury Doorstep Beauty Packages",
+    subtitle: "Get pampered at home with professional sanitized kits & expert stylists.",
+    badge: "Trending",
+    discountText: "Starting ₹799",
+    imageUrl: "https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=1200&q=80",
+    linkUrl: "/#services",
+    buttonText: "Explore",
+    platform: "mobile",
+    screen: "mobile_home",
+    displayOrder: 1,
+    isActive: true,
+  },
+];

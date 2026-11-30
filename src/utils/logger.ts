@@ -4,8 +4,8 @@ type LogLevel = "debug" | "info" | "warn" | "error" | "http";
 
 const LOG_LEVEL_PRIORITY: Record<LogLevel, number> = {
   debug: 0,
-  http: 1,
-  info: 2,
+  info: 1,
+  http: 2,
   warn: 3,
   error: 4,
 };

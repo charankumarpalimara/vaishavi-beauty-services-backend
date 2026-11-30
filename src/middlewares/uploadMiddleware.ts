@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import multer from "multer";
-import { uploadService } from "../modules/upload/upload.service.js";
+import { uploadService } from "../services/upload.service.js";
 import logger from "../utils/logger.js";
 
 // Memory storage for direct streaming to Cloudinary
