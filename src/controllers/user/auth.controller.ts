@@ -18,6 +18,37 @@ export const userAuthController = {
       message: "Customer account registered successfully.",
     });
   },
+
+  async forgotPassword(req: Request, res: Response) {
+    const { phone, email, identifier } = req.body;
+    const loginIdentifier = (email || phone || identifier || "").toString().trim();
+    const result = await authService.forgotPassword(loginIdentifier);
+    return ApiResponse.success(res, result, {
+      message: "Password reset OTP generated successfully.",
+    });
+  },
+
+  async verifyResetOtp(req: Request, res: Response) {
+    const { phone, email, identifier, otp } = req.body;
+    const loginIdentifier = (email || phone || identifier || "").toString().trim();
+    const result = await authService.verifyResetOtp(loginIdentifier, otp);
+    return ApiResponse.success(res, result, {
+      message: "OTP verified successfully.",
+    });
+  },
+
+  async resetPassword(req: Request, res: Response) {
+    const { phone, email, identifier, otp, newPassword, password } = req.body;
+    const loginIdentifier = (email || phone || identifier || "").toString().trim();
+    const result = await authService.resetPassword(
+      loginIdentifier,
+      otp,
+      newPassword || password
+    );
+    return ApiResponse.success(res, result, {
+      message: "Password has been reset successfully. You can now sign in.",
+    });
+  },
 };
 
 export default userAuthController;

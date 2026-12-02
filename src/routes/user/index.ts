@@ -6,6 +6,7 @@ import categoryRoutes from "./category.routes.js";
 import serviceRoutes from "./service.routes.js";
 import slotRoutes from "./slot.routes.js";
 import bannerRoutes from "./banner.routes.js";
+import homeRoutes from "./home.routes.js";
 
 const userRouter = Router();
 
@@ -16,6 +17,7 @@ userRouter.use("/categories", categoryRoutes);
 userRouter.use("/services", serviceRoutes);
 userRouter.use("/slots", slotRoutes);
 userRouter.use("/banners", bannerRoutes);
+userRouter.use("/home", homeRoutes);
 
 // Direct root shortcuts for /api/user:
 // POST /api/user/login, POST /api/user/register

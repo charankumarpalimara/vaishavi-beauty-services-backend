@@ -18,6 +18,7 @@ import {
   userServiceController,
   userSlotController,
   userBannerController,
+  userHomeController,
 } from "../controllers/user/index.js";
 import { asyncWrapper } from "../utils/asyncWrapper.js";
 import { authenticateToken, requireAdmin } from "../middlewares/auth.middleware.js";
@@ -66,6 +67,9 @@ apiRouter.post(
 );
 
 apiRouter.post("/auth/user-login", asyncWrapper(userAuthController.login));
+apiRouter.post("/auth/forgot-password", asyncWrapper(userAuthController.forgotPassword));
+apiRouter.post("/auth/verify-reset-otp", asyncWrapper(userAuthController.verifyResetOtp));
+apiRouter.post("/auth/reset-password", asyncWrapper(userAuthController.resetPassword));
 
 apiRouter.get(
   "/auth/me",
@@ -81,6 +85,9 @@ apiRouter.get(
 // ==========================================
 // 🌐 DIRECT CATALOG ROUTES (Public / Client / Admin Aliases)
 // ==========================================
+
+// Aggregated Home Data (Banners + Categories + Services)
+apiRouter.get("/home", asyncWrapper(userHomeController.getHomeData));
 
 // Categories
 apiRouter.get("/categories", asyncWrapper(userCategoryController.getCategories));

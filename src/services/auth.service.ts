@@ -1,10 +1,13 @@
 import bcrypt from "bcryptjs";
+import crypto from "crypto";
 import { AdminModel, UserModel, IUser } from "../models/index.js";
 import { generateToken } from "../utils/token.js";
 import { ensureDatabaseConnected } from "../config/database.js";
 import config from "../config/env.config.js";
+import { logger } from "../utils/logger.js";
 import { UnauthorizedError } from "../errors/unauthorizedError.js";
 import { BadRequestError } from "../errors/badRequestError.js";
+import { NotFoundError } from "../errors/notFoundError.js";
 
 export const cleanPhoneNum = (phone: string): string => {
   return (phone || "").replace(/^\+91/, "").replace(/[^0-9]/g, "");
@@ -199,6 +202,139 @@ export class AuthService {
       token,
       user: payload,
       expiresIn: config.JWT_EXPIRES_IN,
+    };
+  }
+
+  private async findUserByIdentifier(identifier: string) {
+    const rawId = (identifier || "").trim();
+    if (!rawId) {
+      throw new BadRequestError("Please enter your email address or mobile number.");
+    }
+
+    const isEmail = rawId.includes("@");
+    let query: Record<string, unknown>;
+
+    if (isEmail) {
+      const cleanEmail = rawId.toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+        throw new BadRequestError("Please enter a valid email address.");
+      }
+      query = { email: cleanEmail };
+    } else {
+      const cleanPhone = cleanPhoneNum(rawId);
+      if (!cleanPhone || cleanPhone.length < 10) {
+        throw new BadRequestError(
+          "Please enter a valid 10-digit mobile number or email address."
+        );
+      }
+      query = {
+        $or: [
+          { phone: cleanPhone },
+          { phone: `+91${cleanPhone}` },
+          { phone: `+91 ${cleanPhone}` },
+        ],
+      };
+    }
+
+    return UserModel.findOne(query);
+  }
+
+  private hashOtp(otp: string): string {
+    return crypto.createHash("sha256").update(otp).digest("hex");
+  }
+
+  private validateResetOtp(
+    user: { resetPasswordOtp?: string; resetPasswordOtpExpiresAt?: Date },
+    otp: string
+  ) {
+    const cleanOtp = (otp || "").trim();
+    if (!cleanOtp || !/^\d{6}$/.test(cleanOtp)) {
+      throw new BadRequestError("Please enter a valid 6-digit OTP.");
+    }
+    if (!user.resetPasswordOtp || !user.resetPasswordOtpExpiresAt) {
+      throw new BadRequestError("No active reset OTP found. Please request a new OTP.");
+    }
+    if (new Date(user.resetPasswordOtpExpiresAt).getTime() < Date.now()) {
+      throw new BadRequestError("OTP has expired. Please request a new OTP.");
+    }
+    if (user.resetPasswordOtp !== this.hashOtp(cleanOtp)) {
+      throw new BadRequestError("Invalid OTP. Please check and try again.");
+    }
+  }
+
+  // 4. Forgot Password - Generate & store 6-digit reset OTP
+  async forgotPassword(identifier: string) {
+    ensureDatabaseConnected();
+    const user = await this.findUserByIdentifier(identifier);
+    if (!user) {
+      throw new NotFoundError(
+        "No account found for this email or mobile number. Please register first."
+      );
+    }
+
+    const otp = crypto.randomInt(100000, 1000000).toString();
+    const expiresInMinutes = 10;
+    user.resetPasswordOtp = this.hashOtp(otp);
+    user.resetPasswordOtpExpiresAt = new Date(Date.now() + expiresInMinutes * 60 * 1000);
+    await user.save();
+
+    logger.info(
+      `[AUTH] Password reset OTP generated for user ${user.id} (${user.phone}): ${otp}`
+    );
+
+    const maskedPhone =
+      user.phone && user.phone.length >= 4
+        ? `${"*".repeat(Math.max(0, user.phone.length - 4))}${user.phone.slice(-4)}`
+        : user.phone;
+
+    return {
+      identifier: identifier.trim(),
+      maskedPhone,
+      expiresInMinutes,
+      ...(config.isProduction ? {} : { devOtp: otp }),
+    };
+  }
+
+  // 5. Verify Reset OTP
+  async verifyResetOtp(identifier: string, otp: string) {
+    ensureDatabaseConnected();
+    const user = await this.findUserByIdentifier(identifier);
+    if (!user) {
+      throw new NotFoundError("No account found for this email or mobile number.");
+    }
+
+    this.validateResetOtp(user, otp);
+    return { verified: true };
+  }
+
+  // 6. Reset Password using OTP
+  async resetPassword(identifier: string, otp: string, newPassword: string) {
+    ensureDatabaseConnected();
+    const cleanNewPassword = (newPassword || "").trim();
+    if (!cleanNewPassword) {
+      throw new BadRequestError("New password is required.");
+    }
+    if (cleanNewPassword.length < 6) {
+      throw new BadRequestError("New password must be at least 6 characters.");
+    }
+
+    const user = await this.findUserByIdentifier(identifier);
+    if (!user) {
+      throw new NotFoundError("No account found for this email or mobile number.");
+    }
+
+    this.validateResetOtp(user, otp);
+
+    user.password = await bcrypt.hash(cleanNewPassword, 10);
+    user.resetPasswordOtp = undefined;
+    user.resetPasswordOtpExpiresAt = undefined;
+    await user.save();
+
+    return {
+      id: user.id,
+      name: user.name,
+      phone: user.phone,
+      email: user.email,
     };
   }
 }

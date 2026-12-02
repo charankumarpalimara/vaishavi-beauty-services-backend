@@ -10,6 +10,8 @@ export interface IUser {
   address?: string;
   notes?: string;
   photoUrl?: string;
+  resetPasswordOtp?: string;
+  resetPasswordOtpExpiresAt?: Date;
   role: "user" | "admin";
   isActive: boolean;
   createdAt?: string;
@@ -31,6 +33,8 @@ const UserSchema = new Schema<UserDocument>(
     address: { type: String, default: "" },
     notes: { type: String, default: "" },
     photoUrl: { type: String },
+    resetPasswordOtp: { type: String },
+    resetPasswordOtpExpiresAt: { type: Date },
     role: { type: String, default: "user", immutable: true },
     isActive: { type: Boolean, default: true },
   },
@@ -42,6 +46,8 @@ const UserSchema = new Schema<UserDocument>(
         delete ret._id;
         delete ret.__v;
         delete ret.password;
+        delete ret.resetPasswordOtp;
+        delete ret.resetPasswordOtpExpiresAt;
         return ret;
       },
     },

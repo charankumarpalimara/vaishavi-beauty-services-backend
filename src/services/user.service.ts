@@ -2,6 +2,8 @@ import bcrypt from "bcryptjs";
 import { UserModel, IUser } from "../models/index.js";
 import { ensureDatabaseConnected } from "../config/database.js";
 import { NotFoundError } from "../errors/notFoundError.js";
+import { BadRequestError } from "../errors/badRequestError.js";
+import { UnauthorizedError } from "../errors/unauthorizedError.js";
 import { cleanPhoneNum } from "./auth.service.js";
 
 export class UserService {
@@ -24,7 +26,9 @@ export class UserService {
     ensureDatabaseConnected();
     const user = await UserModel.findOne({
       $or: [{ id: userIdOrPhone }, { phone: userIdOrPhone }],
-    }).lean();
+    })
+      .select("-password -resetPasswordOtp -resetPasswordOtpExpiresAt")
+      .lean();
     if (!user) throw new NotFoundError("User profile not found");
     return user;
   }
@@ -48,9 +52,47 @@ export class UserService {
       { $or: [{ id: userIdOrPhone }, { phone: userIdOrPhone }] },
       fieldsToUpdate,
       { new: true }
-    ).lean();
+    )
+      .select("-password -resetPasswordOtp -resetPasswordOtpExpiresAt")
+      .lean();
     if (!updated) throw new NotFoundError("User profile not found");
     return updated;
+  }
+
+  // 5. Update customer password with current password verification
+  async updatePassword(
+    userIdOrPhone: string,
+    currentPassword: string | undefined,
+    newPassword: string | undefined
+  ) {
+    ensureDatabaseConnected();
+    const cleanNew = (newPassword || "").trim();
+    const cleanCurrent = (currentPassword || "").trim();
+
+    if (!cleanNew || cleanNew.length < 6) {
+      throw new BadRequestError("New password must be at least 6 characters.");
+    }
+
+    const user = await UserModel.findOne({
+      $or: [{ id: userIdOrPhone }, { phone: userIdOrPhone }],
+    });
+    if (!user) {
+      throw new NotFoundError("User profile not found");
+    }
+
+    if (user.password) {
+      if (!cleanCurrent) {
+        throw new BadRequestError("Current password is required.");
+      }
+      const isMatch = await user.comparePassword(cleanCurrent);
+      if (!isMatch) {
+        throw new UnauthorizedError("Current password is incorrect.");
+      }
+    }
+
+    user.password = await bcrypt.hash(cleanNew, 10);
+    await user.save();
+    return { updated: true };
   }
 }
 

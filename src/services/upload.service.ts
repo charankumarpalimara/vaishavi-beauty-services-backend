@@ -1,7 +1,13 @@
+import https from "https";
 import { UploadApiResponse, UploadApiErrorResponse } from "cloudinary";
 import cloudinary from "../config/cloudinary.config.js";
 import { BadRequestError } from "../errors/badRequestError.js";
 import logger from "../utils/logger.js";
+
+const ipv4HttpsAgent = new https.Agent({
+  family: 4,
+  keepAlive: false,
+});
 
 export interface CloudinaryUploadResult {
   url: string;
@@ -28,6 +34,8 @@ export class UploadService {
           folder,
           resource_type: "image",
           transformation: [{ quality: "auto" }, { fetch_format: "auto" }],
+          timeout: 60000,
+          agent: ipv4HttpsAgent,
         },
         (error: UploadApiErrorResponse | undefined, result: UploadApiResponse | undefined) => {
           if (error || !result) {
@@ -68,6 +76,8 @@ export class UploadService {
           folder,
           resource_type: "image",
           transformation: [{ quality: "auto" }, { fetch_format: "auto" }],
+          timeout: 60000,
+          agent: ipv4HttpsAgent,
         },
         (error, result) => {
           if (error || !result) {

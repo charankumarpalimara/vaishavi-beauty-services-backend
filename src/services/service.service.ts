@@ -16,7 +16,7 @@ export class ServiceService {
     const { category, search, limit } = filter;
 
     const query: Record<string, unknown> = {};
-    if (activeOnly) query.isActive = true;
+    if (activeOnly) query.isActive = { $ne: false };
     if (category && category !== "all") query.categoryId = category;
     if (search) {
       query.$or = [
