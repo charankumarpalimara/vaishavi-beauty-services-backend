@@ -11,7 +11,7 @@ export const adminCategoryController = {
 
   async createCategory(req: Request, res: Response) {
     const data = req.body;
-    const imageUrl = (req as any).cloudinaryUrl || data.imageUrl || "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=800&q=80";
+    const imageUrl = data.imageUrl || "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=800&q=80";
     const category = await categoryService.createCategory({ ...data, imageUrl });
     return ApiResponse.success(res, category, {
       statusCode: HttpStatus.CREATED,
@@ -23,7 +23,7 @@ export const adminCategoryController = {
     const id = req.params.id as string;
     const data = req.body;
     const updates: Record<string, unknown> = { ...data };
-    if ((req as any).cloudinaryUrl) updates.imageUrl = (req as any).cloudinaryUrl;
+    if (data.imageUrl) updates.imageUrl = data.imageUrl;
     const updated = await categoryService.updateCategory(id, updates);
     return ApiResponse.success(res, updated, { message: "Category updated successfully" });
   },

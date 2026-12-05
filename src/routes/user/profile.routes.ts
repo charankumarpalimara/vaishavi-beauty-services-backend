@@ -4,7 +4,7 @@ import { asyncWrapper } from "../../utils/asyncWrapper.js";
 import { authenticateToken } from "../../middlewares/auth.middleware.js";
 import {
   multerMemoryUpload,
-  uploadBinaryToCloudinary,
+  uploadBinaryToR2,
 } from "../../middlewares/uploadMiddleware.js";
 
 const router = Router();
@@ -15,13 +15,13 @@ router.get("/", asyncWrapper(userProfileController.getProfile));
 router.patch(
   "/",
   multerMemoryUpload.single("image"),
-  uploadBinaryToCloudinary("vaishnavi-beauty/profiles"),
+  uploadBinaryToR2("vaishnavi-beauty/profiles"),
   asyncWrapper(userProfileController.updateProfile)
 );
 router.put(
   "/",
   multerMemoryUpload.single("image"),
-  uploadBinaryToCloudinary("vaishnavi-beauty/profiles"),
+  uploadBinaryToR2("vaishnavi-beauty/profiles"),
   asyncWrapper(userProfileController.updateProfile)
 );
 router.patch("/password", asyncWrapper(userProfileController.updatePassword));

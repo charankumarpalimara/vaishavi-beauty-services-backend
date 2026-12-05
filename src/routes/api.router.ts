@@ -22,7 +22,7 @@ import {
 } from "../controllers/user/index.js";
 import { asyncWrapper } from "../utils/asyncWrapper.js";
 import { authenticateToken, requireAdmin } from "../middlewares/auth.middleware.js";
-import { multerMemoryUpload, uploadBinaryToCloudinary } from "../middlewares/uploadMiddleware.js";
+import { multerMemoryUpload, uploadBinaryToR2 } from "../middlewares/uploadMiddleware.js";
 import config from "../config/env.config.js";
 
 const apiRouter = Router();
@@ -102,7 +102,7 @@ apiRouter.post(
   authenticateToken,
   requireAdmin,
   multerMemoryUpload.single("image"),
-  uploadBinaryToCloudinary("vaishnavi-beauty/categories"),
+  uploadBinaryToR2("vaishnavi-beauty/categories"),
   asyncWrapper(adminCategoryController.createCategory)
 );
 apiRouter.patch(
@@ -110,7 +110,7 @@ apiRouter.patch(
   authenticateToken,
   requireAdmin,
   multerMemoryUpload.single("image"),
-  uploadBinaryToCloudinary("vaishnavi-beauty/categories"),
+  uploadBinaryToR2("vaishnavi-beauty/categories"),
   asyncWrapper(adminCategoryController.updateCategory)
 );
 apiRouter.delete(
@@ -140,7 +140,7 @@ apiRouter.post(
   authenticateToken,
   requireAdmin,
   multerMemoryUpload.single("image"),
-  uploadBinaryToCloudinary("vaishnavi-beauty/services"),
+  uploadBinaryToR2("vaishnavi-beauty/services"),
   asyncWrapper(adminServiceController.createService)
 );
 apiRouter.patch(
@@ -148,7 +148,7 @@ apiRouter.patch(
   authenticateToken,
   requireAdmin,
   multerMemoryUpload.single("image"),
-  uploadBinaryToCloudinary("vaishnavi-beauty/services"),
+  uploadBinaryToR2("vaishnavi-beauty/services"),
   asyncWrapper(adminServiceController.updateService)
 );
 apiRouter.patch(
@@ -230,7 +230,7 @@ apiRouter.post(
   authenticateToken,
   requireAdmin,
   multerMemoryUpload.single("image"),
-  uploadBinaryToCloudinary("vaishnavi-beauty/banners"),
+  uploadBinaryToR2("vaishnavi-beauty/banners"),
   asyncWrapper(adminBannerController.createBanner)
 );
 apiRouter.patch(
@@ -238,7 +238,7 @@ apiRouter.patch(
   authenticateToken,
   requireAdmin,
   multerMemoryUpload.single("image"),
-  uploadBinaryToCloudinary("vaishnavi-beauty/banners"),
+  uploadBinaryToR2("vaishnavi-beauty/banners"),
   asyncWrapper(adminBannerController.updateBanner)
 );
 apiRouter.delete(

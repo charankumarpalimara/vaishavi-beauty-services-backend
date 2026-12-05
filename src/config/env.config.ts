@@ -19,9 +19,11 @@ export interface EnvConfig {
   API_PREFIX: string;
   LOG_LEVEL: "debug" | "info" | "warn" | "error";
   MONGODB_URI: string;
-  CLOUDINARY_CLOUD_NAME: string;
-  CLOUDINARY_API_KEY: string;
-  CLOUDINARY_API_SECRET: string;
+  CLOUDFLARE_ACCOUNT_ID: string;
+  CLOUDFLARE_R2_ACCESS_KEY: string;
+  CLOUDFLARE_R2_SECRET_KEY: string;
+  CLOUDFLARE_R2_BUCKET: string;
+  CLOUDFLARE_R2_PUBLIC_URL: string;
   JWT_SECRET: string;
   JWT_EXPIRES_IN: string;
   ADMIN_USERNAME: string;
@@ -47,9 +49,15 @@ export const config: EnvConfig = {
   API_PREFIX: process.env.API_PREFIX || "/api",
   LOG_LEVEL: (process.env.LOG_LEVEL as EnvConfig["LOG_LEVEL"]) || "info",
   MONGODB_URI: process.env.MONGODB_URI || "mongodb://127.0.0.1:27017/vaishnavi_beauty",
-  CLOUDINARY_CLOUD_NAME: process.env.CLOUDINARY_CLOUD_NAME || "vaishnavi-beauty",
-  CLOUDINARY_API_KEY: process.env.CLOUDINARY_API_KEY || "489215735451957",
-  CLOUDINARY_API_SECRET: process.env.CLOUDINARY_API_SECRET || "7lyFzgWQjF6VimBftn_-MuE_7SI",
+  CLOUDFLARE_ACCOUNT_ID:
+    process.env.CLOUDFLARE_ACCOUNT_ID || "8dcc1a8893b7d9f9e2067ed3c4c4f2b8",
+  CLOUDFLARE_R2_ACCESS_KEY:
+    process.env.CLOUDFLARE_R2_ACCESS_KEY || "2072453de482715f5b04aa2eb5b83491",
+  CLOUDFLARE_R2_SECRET_KEY:
+    process.env.CLOUDFLARE_R2_SECRET_KEY ||
+    "0e5a2f3c3394537a3ad6bf95574f199b7862f28381f3c903773bcd4659da3ba2",
+  CLOUDFLARE_R2_BUCKET: process.env.CLOUDFLARE_R2_BUCKET || "yukthitech",
+  CLOUDFLARE_R2_PUBLIC_URL: process.env.CLOUDFLARE_R2_PUBLIC_URL || "",
   JWT_SECRET: process.env.JWT_SECRET || "vaishnavi_beauty_jwt_secret_key_2026_super_secure",
   JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN || "7d",
   ADMIN_USERNAME: process.env.ADMIN_USERNAME || "admin",

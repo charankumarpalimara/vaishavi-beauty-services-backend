@@ -10,10 +10,15 @@ export class UploadController {
     }
 
     const folder = typeof req.body.folder === "string" ? req.body.folder : "vaishnavi-beauty";
-    const result = await uploadService.uploadImageBuffer(req.file.buffer, folder);
+    const result = await uploadService.uploadImageBuffer(
+      req.file.buffer,
+      folder,
+      req.file.mimetype,
+      req.file.originalname
+    );
 
     return ApiResponse.created(res, result, {
-      message: "Image uploaded to Cloudinary successfully",
+      message: "Image uploaded to Cloudflare R2 successfully",
     });
   };
 }

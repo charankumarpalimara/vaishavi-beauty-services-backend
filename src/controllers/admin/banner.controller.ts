@@ -12,7 +12,7 @@ export const adminBannerController = {
 
   async createBanner(req: Request, res: Response) {
     const data = req.body;
-    const imageUrl = (req as any).cloudinaryUrl || data.imageUrl || "https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=1200&q=80";
+    const imageUrl = data.imageUrl || "https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=1200&q=80";
     const banner = await bannerService.createBanner({ ...data, imageUrl });
     return ApiResponse.success(res, banner, {
       statusCode: HttpStatus.CREATED,
@@ -24,7 +24,7 @@ export const adminBannerController = {
     const id = req.params.id as string;
     const data = req.body;
     const updates: Record<string, unknown> = { ...data };
-    if ((req as any).cloudinaryUrl) updates.imageUrl = (req as any).cloudinaryUrl;
+    if (data.imageUrl) updates.imageUrl = data.imageUrl;
     const updated = await bannerService.updateBanner(id, updates);
     return ApiResponse.success(res, updated, { message: "Banner updated successfully" });
   },

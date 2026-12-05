@@ -17,7 +17,7 @@ export const adminServiceController = {
 
   async createService(req: Request, res: Response) {
     const data = req.body;
-    const imageUrl = (req as any).cloudinaryUrl || data.image || "https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=800&q=80";
+    const imageUrl = data.imageUrl || data.image || "https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=800&q=80";
     const service = await serviceService.createService({ ...data, image: imageUrl });
     return ApiResponse.success(res, service, {
       statusCode: HttpStatus.CREATED,
@@ -29,7 +29,7 @@ export const adminServiceController = {
     const id = req.params.id as string;
     const data = req.body;
     const updates: Record<string, unknown> = { ...data };
-    if ((req as any).cloudinaryUrl) updates.image = (req as any).cloudinaryUrl;
+    if (data.imageUrl) updates.image = data.imageUrl;
     const updated = await serviceService.updateService(id, updates);
     return ApiResponse.success(res, updated, { message: "Service updated successfully" });
   },

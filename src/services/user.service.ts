@@ -5,6 +5,7 @@ import { NotFoundError } from "../errors/notFoundError.js";
 import { BadRequestError } from "../errors/badRequestError.js";
 import { UnauthorizedError } from "../errors/unauthorizedError.js";
 import { cleanPhoneNum } from "./auth.service.js";
+import { uploadService } from "./upload.service.js";
 
 export class UserService {
   // 1. Get all registered customers (admin)
@@ -30,6 +31,9 @@ export class UserService {
       .select("-password -resetPasswordOtp -resetPasswordOtpExpiresAt")
       .lean();
     if (!user) throw new NotFoundError("User profile not found");
+    if (user.photoUrl) {
+      user.photoUrl = await uploadService.refreshR2UrlIfNeeded(user.photoUrl);
+    }
     return user;
   }
 

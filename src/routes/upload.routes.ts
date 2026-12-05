@@ -6,7 +6,7 @@ import { BadRequestError } from "../errors/badRequestError.js";
 
 const router = Router();
 
-// Configure Multer memory storage (buffer in RAM for direct Cloudinary streaming)
+// Configure Multer memory storage (buffer in RAM for direct Cloudflare R2 upload)
 const storage = multer.memoryStorage();
 const upload = multer({
   storage,
