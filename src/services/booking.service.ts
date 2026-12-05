@@ -4,16 +4,22 @@ import { NotFoundError } from "../errors/notFoundError.js";
 import { cleanPhoneNum } from "./auth.service.js";
 
 export interface BookingFilter {
+  page?: number;
+  limit?: number;
   status?: string;
   type?: string;
   search?: string;
+  sortOrder?: string;
 }
 
 export class BookingService {
-  // 1. Get all bookings with filtering (admin)
+  // 1. Get all bookings with pagination, filtering & stats (admin)
   async getBookings(filter: BookingFilter = {}) {
     ensureDatabaseConnected();
-    const { status, type, search } = filter;
+    const { status, type, search, sortOrder } = filter;
+    const page = Math.max(1, Number(filter.page) || 1);
+    const limit = Math.min(100, Math.max(1, Number(filter.limit) || 20));
+    const skip = (page - 1) * limit;
 
     const query: Record<string, unknown> = {};
     if (status && status !== "all") {
@@ -22,15 +28,60 @@ export class BookingService {
     if (type && type !== "all") {
       query.serviceType = type;
     }
-    if (search) {
+    if (search && search.trim()) {
+      const escaped = search.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
       query.$or = [
-        { clientName: { $regex: search, $options: "i" } },
-        { phone: { $regex: search, $options: "i" } },
-        { id: { $regex: search, $options: "i" } },
-        { address: { $regex: search, $options: "i" } },
+        { clientName: { $regex: escaped, $options: "i" } },
+        { phone: { $regex: escaped, $options: "i" } },
+        { id: { $regex: escaped, $options: "i" } },
+        { address: { $regex: escaped, $options: "i" } },
       ];
     }
-    return BookingModel.find(query).sort({ createdAt: -1 }).lean();
+
+    const sortDir = sortOrder?.toLowerCase() === "asc" ? 1 : -1;
+
+    const [
+      bookings,
+      total,
+      totalBookings,
+      pendingCount,
+      confirmedCount,
+      completedCount,
+      cancelledCount,
+    ] = await Promise.all([
+      BookingModel.find(query)
+        .sort({ createdAt: sortDir })
+        .skip(skip)
+        .limit(limit)
+        .lean(),
+      BookingModel.countDocuments(query),
+      BookingModel.countDocuments(),
+      BookingModel.countDocuments({ status: { $regex: /^pending$/i } }),
+      BookingModel.countDocuments({ status: { $regex: /^confirmed$/i } }),
+      BookingModel.countDocuments({ status: { $regex: /^completed$/i } }),
+      BookingModel.countDocuments({ status: { $regex: /^cancelled$/i } }),
+    ]);
+
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+
+    return {
+      bookings,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages,
+        hasNextPage: page < totalPages,
+        hasPrevPage: page > 1,
+      },
+      stats: {
+        totalBookings,
+        pendingCount,
+        confirmedCount,
+        completedCount,
+        cancelledCount,
+      },
+    };
   }
 
   // 2. Get booking by ID
@@ -41,7 +92,7 @@ export class BookingService {
     return booking;
   }
 
-  // 3. Create appointment (client/public)
+  // 3. Create appointment (client/public or admin)
   async createBooking(data: Partial<IBooking> & { name?: string; price?: number }) {
     ensureDatabaseConnected();
     const phone = cleanPhoneNum(data.phone || "");
@@ -58,13 +109,21 @@ export class BookingService {
       timeSlot: data.timeSlot || "10:00 AM - 12:00 PM",
       services: Array.isArray(data.services) ? data.services : [],
       totalAmount: Number(data.totalAmount || data.price || 0),
-      status: "Pending",
+      status: data.status || "Pending",
       notes: data.notes,
       createdAt: new Date().toISOString(),
     };
 
     const created = await BookingModel.create(newBooking);
     return created.toJSON();
+  }
+
+  // 4b. Delete booking (admin)
+  async deleteBooking(id: string) {
+    ensureDatabaseConnected();
+    const deleted = await BookingModel.findOneAndDelete({ id }).lean();
+    if (!deleted) throw new NotFoundError("Booking not found");
+    return deleted;
   }
 
   // 4. Update booking status (admin)
