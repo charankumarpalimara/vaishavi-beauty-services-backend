@@ -6,6 +6,7 @@ import { ensureDatabaseConnected } from "../config/database.js";
 import config from "../config/env.config.js";
 import { logger } from "../utils/logger.js";
 import { UnauthorizedError } from "../errors/unauthorizedError.js";
+import { ForbiddenError } from "../errors/forbiddenError.js";
 import { BadRequestError } from "../errors/badRequestError.js";
 import { NotFoundError } from "../errors/notFoundError.js";
 
@@ -116,6 +117,12 @@ export class AuthService {
     const isMatch = await user.comparePassword(cleanPassword);
     if (!isMatch) {
       throw new UnauthorizedError("Incorrect password. Please try again.");
+    }
+
+    if (user.isActive === false) {
+      throw new ForbiddenError(
+        "Your account has been deactivated. Please contact support."
+      );
     }
 
     const payload = {

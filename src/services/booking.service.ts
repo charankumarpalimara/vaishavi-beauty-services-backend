@@ -1,4 +1,4 @@
-import { BookingModel, IBooking } from "../models/index.js";
+import { BookingModel, IBooking, TransactionModel, ITransaction } from "../models/index.js";
 import { ensureDatabaseConnected } from "../config/database.js";
 import { NotFoundError } from "../errors/notFoundError.js";
 import { cleanPhoneNum } from "./auth.service.js";
@@ -92,8 +92,17 @@ export class BookingService {
     return booking;
   }
 
-  // 3. Create appointment (client/public or admin)
-  async createBooking(data: Partial<IBooking> & { name?: string; price?: number }) {
+  // 3. Create appointment (client/public or admin) + linked transaction
+  async createBooking(
+    data: Partial<IBooking> & {
+      name?: string;
+      price?: number;
+      paymentMethod?: ITransaction["paymentMethod"];
+      paymentType?: ITransaction["paymentType"];
+      paymentStatus?: ITransaction["status"];
+      referenceNumber?: string;
+    }
+  ) {
     ensureDatabaseConnected();
     const phone = cleanPhoneNum(data.phone || "");
 
@@ -115,7 +124,34 @@ export class BookingService {
     };
 
     const created = await BookingModel.create(newBooking);
-    return created.toJSON();
+
+    const serviceSummary =
+      newBooking.services.map((s) => s.title).filter(Boolean).join(" + ") ||
+      "Beauty Service";
+
+    const transaction = await TransactionModel.create({
+      id: `TXN-${Date.now()}`,
+      bookingId: newBooking.id,
+      userId: newBooking.userId,
+      clientName: newBooking.clientName,
+      phone: newBooking.phone,
+      date: newBooking.date,
+      time: newBooking.timeSlot,
+      serviceSummary,
+      amount: newBooking.totalAmount,
+      paymentMethod: data.paymentMethod || "Cash",
+      paymentType: data.paymentType || "Full Payment",
+      status:
+        data.paymentStatus ||
+        (newBooking.status === "Completed" ? "Completed" : "Pending"),
+      referenceNumber: data.referenceNumber,
+      notes: newBooking.notes,
+    });
+
+    return {
+      ...created.toJSON(),
+      transactionId: transaction.id,
+    };
   }
 
   // 4b. Delete booking (admin)
@@ -135,6 +171,14 @@ export class BookingService {
       { new: true }
     ).lean();
     if (!updated) throw new NotFoundError("Booking not found");
+
+    if (status === "Completed") {
+      await TransactionModel.updateMany(
+        { bookingId: id, status: "Pending" },
+        { status: "Completed" }
+      );
+    }
+
     return updated;
   }
 

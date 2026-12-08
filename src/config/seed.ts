@@ -1,8 +1,7 @@
-import { AdminModel, CategoryModel, ServiceModel, BannerModel, SlotModel, BookingModel } from "../models/index.js";
+import { AdminModel, CategoryModel, ServiceModel, BannerModel, SlotModel } from "../models/index.js";
 import {
   INITIAL_CATEGORIES,
   INITIAL_SERVICES,
-  INITIAL_BOOKINGS,
   DEFAULT_SLOT_SETTINGS,
   DEFAULT_BANNERS,
   DEFAULT_ADMIN,
@@ -44,13 +43,6 @@ export const seedDatabase = async (): Promise<void> => {
     if (bannerCount === 0) {
       await BannerModel.insertMany(DEFAULT_BANNERS);
       logger.info(`🌱 Seeded ${DEFAULT_BANNERS.length} banners into MongoDB.`);
-    }
-
-    // 6. Seed Bookings
-    const bookingCount = await BookingModel.countDocuments();
-    if (bookingCount === 0) {
-      await BookingModel.insertMany(INITIAL_BOOKINGS);
-      logger.info(`🌱 Seeded ${INITIAL_BOOKINGS.length} bookings into MongoDB.`);
     }
   } catch (err) {
     logger.warn("⚠️ Could not verify/seed initial database records:", err);

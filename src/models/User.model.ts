@@ -10,6 +10,7 @@ export interface IUser {
   address?: string;
   notes?: string;
   photoUrl?: string;
+  fcmToken?: string;
   resetPasswordOtp?: string;
   resetPasswordOtpExpiresAt?: Date;
   role: "user" | "admin";
@@ -33,6 +34,7 @@ const UserSchema = new Schema<UserDocument>(
     address: { type: String, default: "" },
     notes: { type: String, default: "" },
     photoUrl: { type: String },
+    fcmToken: { type: String },
     resetPasswordOtp: { type: String },
     resetPasswordOtpExpiresAt: { type: Date },
     role: { type: String, default: "user", immutable: true },

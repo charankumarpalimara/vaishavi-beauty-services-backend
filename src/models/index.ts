@@ -6,3 +6,5 @@ export * from "./Category.model.js";
 export * from "./Banner.model.js";
 export * from "./Slot.model.js";
 export * from "./DateSlot.model.js";
+export * from "./Transaction.model.js";
+export * from "./NotificationLog.model.js";

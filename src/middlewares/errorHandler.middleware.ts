@@ -21,10 +21,12 @@ export const errorHandler = (
   } else if (err.name === "SyntaxError" && "body" in err) {
     statusCode = HttpStatus.BAD_REQUEST;
     message = "Malformed JSON payload in request body";
-  } else {
-    // Non-operational or unexpected error
-    logger.error(`Unhandled Exception at ${req.method} ${req.originalUrl}:`, err);
   }
+
+  logger.error(
+    `❌ [API ERROR] ${req.method} ${req.originalUrl} (${statusCode}): ${message}`,
+    err.stack || err
+  );
 
   const responsePayload = {
     success: false,

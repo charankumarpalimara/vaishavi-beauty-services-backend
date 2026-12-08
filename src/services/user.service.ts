@@ -306,6 +306,7 @@ export class UserService {
     if (updates.address !== undefined) fieldsToUpdate.address = updates.address.trim();
     if (updates.notes !== undefined) fieldsToUpdate.notes = updates.notes.trim();
     if (updates.photoUrl !== undefined) fieldsToUpdate.photoUrl = updates.photoUrl;
+    if (updates.fcmToken !== undefined) fieldsToUpdate.fcmToken = updates.fcmToken;
     if (updates.password && updates.password.trim().length >= 6) {
       fieldsToUpdate.password = await bcrypt.hash(updates.password.trim(), 10);
     }

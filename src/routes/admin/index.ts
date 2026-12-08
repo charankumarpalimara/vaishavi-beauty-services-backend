@@ -6,6 +6,7 @@ import categoryRoutes from "./category.routes.js";
 import slotRoutes from "./slot.routes.js";
 import bannerRoutes from "./banner.routes.js";
 import userRoutes from "./user.routes.js";
+import notificationRoutes from "./notification.routes.js";
 
 const adminRouter = Router();
 
@@ -16,6 +17,7 @@ adminRouter.use("/categories", categoryRoutes);
 adminRouter.use("/slots", slotRoutes);
 adminRouter.use("/banners", bannerRoutes);
 adminRouter.use("/users", userRoutes);
+adminRouter.use("/notifications", notificationRoutes);
 
 // Direct shortcuts on /api/admin:
 // POST /api/admin/login
