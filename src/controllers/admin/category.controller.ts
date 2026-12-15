@@ -4,9 +4,26 @@ import { ApiResponse } from "../../utils/apiResponse.js";
 import { HttpStatus } from "../../constants/httpStatusCodes.js";
 
 export const adminCategoryController = {
-  async getCategories(_req: Request, res: Response) {
-    const categories = await categoryService.getCategories();
-    return ApiResponse.success(res, categories);
+  async getCategories(req: Request, res: Response) {
+    const { page, limit, search, q, isActive, all } = req.query as Record<
+      string,
+      string | undefined
+    >;
+
+    const result = await categoryService.getPaginatedCategories({
+      activeOnly: all === "false",
+      search: search || q,
+      isActive,
+      page: page ? Number(page) : undefined,
+      limit: limit ? Number(limit) : undefined,
+    });
+
+    return ApiResponse.success(res, result.categories, {
+      meta: {
+        pagination: result.pagination,
+        stats: result.stats,
+      },
+    });
   },
 
   async createCategory(req: Request, res: Response) {

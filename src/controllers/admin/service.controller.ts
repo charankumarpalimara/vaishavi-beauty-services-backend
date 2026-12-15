@@ -5,9 +5,28 @@ import { HttpStatus } from "../../constants/httpStatusCodes.js";
 
 export const adminServiceController = {
   async getServices(req: Request, res: Response) {
-    const { category, search } = req.query as Record<string, string>;
-    const services = await serviceService.getServices({ category, search });
-    return ApiResponse.success(res, services);
+    const { category, search, q, isActive, page, limit } = req.query as Record<
+      string,
+      string | undefined
+    >;
+
+    const result = await serviceService.getPaginatedServices(
+      {
+        category,
+        search: search || q,
+        isActive,
+        page: page ? Number(page) : undefined,
+        limit: limit ? Number(limit) : undefined,
+      },
+      false
+    );
+
+    return ApiResponse.success(res, result.services, {
+      meta: {
+        pagination: result.pagination,
+        stats: result.stats,
+      },
+    });
   },
 
   async getServiceStats(_req: Request, res: Response) {

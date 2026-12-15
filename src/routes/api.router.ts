@@ -88,6 +88,7 @@ apiRouter.get(
 
 // Aggregated Home Data (Banners + Categories + Services)
 apiRouter.get("/home", asyncWrapper(userHomeController.getHomeData));
+apiRouter.get("/home/website", asyncWrapper(userHomeController.getWebsiteHome));
 
 // Categories
 apiRouter.get("/categories", asyncWrapper(userCategoryController.getCategories));

@@ -5,9 +5,29 @@ import { HttpStatus } from "../../constants/httpStatusCodes.js";
 
 export const adminBannerController = {
   async getBanners(req: Request, res: Response) {
-    const { platform, screen } = req.query as Record<string, string>;
-    const banners = await bannerService.getBanners({ platform, screen });
-    return ApiResponse.success(res, banners);
+    const { platform, screen, isActive, search, q, page, limit } = req.query as Record<
+      string,
+      string | undefined
+    >;
+
+    const result = await bannerService.getPaginatedBanners(
+      {
+        platform,
+        screen,
+        isActive,
+        search: search || q,
+        page: page ? Number(page) : undefined,
+        limit: limit ? Number(limit) : undefined,
+      },
+      false
+    );
+
+    return ApiResponse.success(res, result.banners, {
+      meta: {
+        pagination: result.pagination,
+        stats: result.stats,
+      },
+    });
   },
 
   async createBanner(req: Request, res: Response) {

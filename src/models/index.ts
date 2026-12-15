@@ -8,3 +8,4 @@ export * from "./Slot.model.js";
 export * from "./DateSlot.model.js";
 export * from "./Transaction.model.js";
 export * from "./NotificationLog.model.js";
+export * from "./Section.model.js";

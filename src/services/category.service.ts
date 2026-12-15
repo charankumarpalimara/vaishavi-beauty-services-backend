@@ -2,12 +2,115 @@ import { CategoryModel, ICategory } from "../models/index.js";
 import { ensureDatabaseConnected } from "../config/database.js";
 import { NotFoundError } from "../errors/notFoundError.js";
 
+export interface CategoryFilter {
+  activeOnly?: boolean;
+  search?: string;
+  isActive?: boolean | string;
+  page?: number;
+  limit?: number;
+}
+
 export class CategoryService {
+  private buildQuery(filter: CategoryFilter = {}) {
+    const query: Record<string, unknown> = {};
+
+    if (filter.activeOnly) {
+      query.isActive = true;
+    } else if (
+      filter.isActive !== undefined &&
+      filter.isActive !== "" &&
+      filter.isActive !== "all"
+    ) {
+      const activeBool = filter.isActive === true || filter.isActive === "true";
+      query.isActive = activeBool ? { $ne: false } : false;
+    }
+
+    if (filter.search?.trim()) {
+      const trimmed = filter.search.trim();
+      query.$or = [
+        { name: { $regex: trimmed, $options: "i" } },
+        { description: { $regex: trimmed, $options: "i" } },
+        { badge: { $regex: trimmed, $options: "i" } },
+      ];
+    }
+
+    return query;
+  }
+
   // 1. Get categories (admin or client)
   async getCategories(activeOnly: boolean = false) {
     ensureDatabaseConnected();
     const query = activeOnly ? { isActive: true } : {};
     return CategoryModel.find(query).sort({ displayOrder: 1 }).lean();
+  }
+
+  // 1b. Get stats (admin)
+  async getStats() {
+    ensureDatabaseConnected();
+    const allCategories = await CategoryModel.find({}, { isActive: 1 }).lean();
+    const active = allCategories.filter((c) => c.isActive !== false).length;
+    return {
+      total: allCategories.length,
+      active,
+      inactive: allCategories.length - active,
+    };
+  }
+
+  // 1c. Get paginated categories with stats (admin)
+  async getPaginatedCategories(filter: CategoryFilter = {}) {
+    ensureDatabaseConnected();
+    const query = this.buildQuery(filter);
+    const hasPaginationParams =
+      filter.page !== undefined || filter.limit !== undefined;
+
+    if (!hasPaginationParams) {
+      const [categories, stats] = await Promise.all([
+        CategoryModel.find(query).sort({ displayOrder: 1 }).lean(),
+        this.getStats(),
+      ]);
+
+      return {
+        categories,
+        pagination: {
+          page: 1,
+          limit: categories.length || 1,
+          total: categories.length,
+          totalPages: 1,
+          hasNextPage: false,
+          hasPrevPage: false,
+        },
+        stats,
+      };
+    }
+
+    const page = Math.max(1, Number(filter.page) || 1);
+    const limit = Math.min(100, Math.max(1, Number(filter.limit) || 8));
+    const skip = (page - 1) * limit;
+
+    const [categories, total, stats] = await Promise.all([
+      CategoryModel.find(query)
+        .sort({ displayOrder: 1 })
+        .skip(skip)
+        .limit(limit)
+        .lean(),
+      CategoryModel.countDocuments(query),
+      this.getStats(),
+    ]);
+
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+
+    return {
+      categories,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages,
+        hasNextPage: page < totalPages,
+        hasPrevPage: page > 1,
+      },
+      stats,
+    };
   }
 
   // 2. Get category by ID

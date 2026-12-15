@@ -5,19 +5,96 @@ import { NotFoundError } from "../errors/notFoundError.js";
 export interface BannerFilter {
   platform?: string;
   screen?: string;
+  isActive?: boolean | string;
+  search?: string;
+  page?: number;
+  limit?: number;
 }
 
 export class BannerService {
+  private buildQuery(filter: BannerFilter = {}, activeOnly: boolean = false) {
+    const { platform, screen, isActive, search } = filter;
+
+    const query: Record<string, unknown> = {};
+    if (activeOnly) {
+      query.isActive = true;
+    } else if (isActive !== undefined && isActive !== "" && isActive !== "all") {
+      query.isActive = isActive === true || isActive === "true";
+    }
+
+    if (platform && platform !== "all") query.platform = platform;
+    if (screen && screen !== "all") query.screen = screen;
+
+    if (search?.trim()) {
+      const trimmed = search.trim();
+      query.$or = [
+        { title: { $regex: trimmed, $options: "i" } },
+        { subtitle: { $regex: trimmed, $options: "i" } },
+        { badge: { $regex: trimmed, $options: "i" } },
+        { discountText: { $regex: trimmed, $options: "i" } },
+      ];
+    }
+
+    return query;
+  }
+
   // 1. Get banners (filtered by platform/screen and active status)
   async getBanners(filter: BannerFilter = {}, activeOnly: boolean = false) {
     ensureDatabaseConnected();
-    const { platform, screen } = filter;
-
-    const query: Record<string, unknown> = {};
-    if (activeOnly) query.isActive = true;
-    if (platform) query.platform = platform;
-    if (screen) query.screen = screen;
+    const query = this.buildQuery(filter, activeOnly);
     return BannerModel.find(query).sort({ displayOrder: 1 }).lean();
+  }
+
+  // 1b. Get banner statistics (admin)
+  async getStats() {
+    ensureDatabaseConnected();
+    const allBanners = await BannerModel.find(
+      {},
+      { isActive: 1, platform: 1, screen: 1 }
+    ).lean();
+
+    return {
+      total: allBanners.length,
+      active: allBanners.filter((b) => b.isActive !== false).length,
+      webHeroCount: allBanners.filter((b) => b.platform === "web").length,
+      mobileCount: allBanners.filter((b) => b.platform === "mobile").length,
+      mobileHomeCount: allBanners.filter((b) => b.screen === "mobile_home").length,
+      mobileAuthCount: allBanners.filter((b) => b.screen === "mobile_auth").length,
+    };
+  }
+
+  // 1c. Get paginated banners with stats (admin)
+  async getPaginatedBanners(filter: BannerFilter = {}, activeOnly: boolean = false) {
+    ensureDatabaseConnected();
+    const page = Math.max(1, Number(filter.page) || 1);
+    const limit = Math.min(100, Math.max(1, Number(filter.limit) || 8));
+    const skip = (page - 1) * limit;
+    const query = this.buildQuery(filter, activeOnly);
+
+    const [banners, total, stats] = await Promise.all([
+      BannerModel.find(query)
+        .sort({ displayOrder: 1, createdAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .lean(),
+      BannerModel.countDocuments(query),
+      this.getStats(),
+    ]);
+
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+
+    return {
+      banners,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages,
+        hasNextPage: page < totalPages,
+        hasPrevPage: page > 1,
+      },
+      stats,
+    };
   }
 
   // 2. Create banner (admin)

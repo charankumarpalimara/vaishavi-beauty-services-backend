@@ -6,28 +6,85 @@ import { NotFoundError } from "../errors/notFoundError.js";
 export interface ServiceFilter {
   category?: string;
   search?: string;
+  isActive?: boolean | string;
+  page?: number;
   limit?: number;
 }
 
 export class ServiceService {
-  // 1. Get services (optionally filtered by activeOnly for public)
-  async getServices(filter: ServiceFilter = {}, activeOnly: boolean = false) {
-    ensureDatabaseConnected();
-    const { category, search, limit } = filter;
+  private buildQuery(filter: ServiceFilter = {}, activeOnly: boolean = false) {
+    const { category, search, isActive } = filter;
 
     const query: Record<string, unknown> = {};
-    if (activeOnly) query.isActive = { $ne: false };
+    if (activeOnly) {
+      query.isActive = { $ne: false };
+    } else if (isActive !== undefined && isActive !== "" && isActive !== "all") {
+      const activeBool = isActive === true || isActive === "true";
+      query.isActive = activeBool ? { $ne: false } : false;
+    }
+
     if (category && category !== "all") query.categoryId = category;
-    if (search) {
+    if (search?.trim()) {
+      const trimmed = search.trim();
       query.$or = [
-        { title: { $regex: search, $options: "i" } },
-        { description: { $regex: search, $options: "i" } },
+        { title: { $regex: trimmed, $options: "i" } },
+        { description: { $regex: trimmed, $options: "i" } },
+        { categoryName: { $regex: trimmed, $options: "i" } },
+        { tag: { $regex: trimmed, $options: "i" } },
       ];
     }
 
+    return query;
+  }
+
+  // 1. Get services (optionally filtered by activeOnly for public)
+  async getServices(filter: ServiceFilter = {}, activeOnly: boolean = false) {
+    ensureDatabaseConnected();
+    const { limit, page } = filter;
+    const query = this.buildQuery(filter, activeOnly);
+
+    const limitNum = limit ? Math.max(1, Number(limit)) : undefined;
+    const pageNum = page ? Math.max(1, Number(page)) : 1;
+
     let q = ServiceModel.find(query).sort({ categoryId: 1, title: 1 });
-    if (limit) q = q.limit(Number(limit));
+    if (limitNum) {
+      q = q.skip((pageNum - 1) * limitNum).limit(limitNum);
+    }
     return q.lean();
+  }
+
+  // 1b. Get paginated services with stats (admin)
+  async getPaginatedServices(filter: ServiceFilter = {}, activeOnly: boolean = false) {
+    ensureDatabaseConnected();
+    const page = Math.max(1, Number(filter.page) || 1);
+    const limit = Math.min(100, Math.max(1, Number(filter.limit) || 10));
+    const skip = (page - 1) * limit;
+    const query = this.buildQuery(filter, activeOnly);
+
+    const [services, total, stats] = await Promise.all([
+      ServiceModel.find(query)
+        .sort({ categoryId: 1, title: 1 })
+        .skip(skip)
+        .limit(limit)
+        .lean(),
+      ServiceModel.countDocuments(query),
+      this.getStats(),
+    ]);
+
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+
+    return {
+      services,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages,
+        hasNextPage: page < totalPages,
+        hasPrevPage: page > 1,
+      },
+      stats,
+    };
   }
 
   // 2. Get service by ID (supports both custom `id` and MongoDB `_id`)
@@ -44,10 +101,30 @@ export class ServiceService {
   // 3. Get statistics (admin)
   async getStats() {
     ensureDatabaseConnected();
-    const total = await ServiceModel.countDocuments();
-    const active = await ServiceModel.countDocuments({ isActive: true });
-    const popular = await ServiceModel.countDocuments({ isPopular: true });
-    return { total, active, popular };
+    const allServices = await ServiceModel.find(
+      {},
+      { isActive: 1, isPopular: 1, categoryId: 1, price: 1 }
+    ).lean();
+
+    const activeServices = allServices.filter((s) => s.isActive !== false);
+    const prices = allServices
+      .map((s) => Number(s.price))
+      .filter((p) => !Number.isNaN(p) && p >= 0);
+
+    return {
+      totalServices: allServices.length,
+      activeCount: activeServices.length,
+      inactiveCount: allServices.length - activeServices.length,
+      activeCategoriesCount: new Set(
+        activeServices.map((s) => s.categoryId).filter(Boolean)
+      ).size,
+      popularCount: allServices.filter((s) => s.isPopular).length,
+      minPrice: prices.length ? Math.min(...prices) : 0,
+      maxPrice: prices.length ? Math.max(...prices) : 0,
+      avgPrice: prices.length
+        ? Math.round(prices.reduce((sum, p) => sum + p, 0) / prices.length)
+        : 0,
+    };
   }
 
   // 4. Create new service (admin)
